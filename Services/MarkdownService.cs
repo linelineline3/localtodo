@@ -54,7 +54,7 @@ public static class MarkdownService
         RegexOptions.Compiled);
 
     private static readonly Regex SubTaskPriorityLine = new(
-        @"^\s{6,8}[-*+]\s*优先级\s*[：:]\s*(?<value>.+?)\s*$",
+        @"^\s{6,8}[-*+]\s*(?:优先级|[Pp]riority)\s*[：:]\s*(?<value>.+?)\s*$",
         RegexOptions.Compiled);
 
     private static readonly Regex ImageLine = new(
@@ -79,12 +79,12 @@ public static class MarkdownService
         var builder = new StringBuilder();
         var totalImages = taskList.Sum(t => t.Images.Count);
 
-        builder.AppendLine("# Todo 待办");
+        builder.AppendLine("# " + Localization.T("MdTitle"));
         builder.AppendLine();
-        builder.AppendLine($"> 导出时间：{DateTime.Now:yyyy-MM-dd HH:mm}　共 {taskList.Count} 个任务");
+        builder.AppendLine(Localization.F("MdExportSummary", DateTime.Now.ToString("yyyy-MM-dd HH:mm"), taskList.Count));
         if (totalImages > 0)
-            builder.AppendLine("> 图片已压缩后嵌入本文档（单张约 300 KB），单个 .md 文件即可查看；如需原图，请在导出时选择「同时导出原图」。");
-        builder.AppendLine("> 可直接编辑此文件，再通过「导入 Markdown」放回 Todo。");
+            builder.AppendLine(Localization.T("MdImageNote"));
+        builder.AppendLine(Localization.T("MdEditNote"));
         builder.AppendLine();
 
         var groups = new List<(string Name, List<TodoItem> Items)>();
@@ -95,10 +95,11 @@ public static class MarkdownService
         }
 
         var orphans = taskList.Where(t => listArray.All(l => l.Id != t.ListId)).ToList();
-        if (orphans.Count > 0) groups.Add(("未分类", orphans));
+        if (orphans.Count > 0) groups.Add((Localization.T("Uncategorized"), orphans));
 
         var embedded = 0;
         var skipped = 0;
+        var sep = Localization.IsEnglish ? ": " : "：";
 
         foreach (var (name, items) in groups)
         {
@@ -111,13 +112,13 @@ public static class MarkdownService
                 builder.AppendLine($"- [{(task.IsCompleted ? "x" : " ")}] {title}");
 
                 if (task.DueDate.HasValue)
-                    builder.AppendLine($"  - 到期：{task.DueDate.Value:yyyy-MM-dd}");
+                    builder.AppendLine($"  - {Localization.T("MdDue")}{sep}{task.DueDate.Value:yyyy-MM-dd}");
                 if (task.Priority > 0)
-                    builder.AppendLine($"  - 优先级：{PriorityText(task.Priority)}");
+                    builder.AppendLine($"  - {Localization.T("MdPriority")}{sep}{Localization.PriorityName(task.Priority)}");
                 if (task.CreatedAt != default)
-                    builder.AppendLine($"  - 创建：{task.CreatedAt:yyyy-MM-dd HH:mm}");
+                    builder.AppendLine($"  - {Localization.T("MdCreated")}{sep}{task.CreatedAt:yyyy-MM-dd HH:mm}");
                 if (task.CompletedAt.HasValue)
-                    builder.AppendLine($"  - 完成：{task.CompletedAt.Value:yyyy-MM-dd HH:mm}");
+                    builder.AppendLine($"  - {Localization.T("MdCompleted")}{sep}{task.CompletedAt.Value:yyyy-MM-dd HH:mm}");
 
                 if (!string.IsNullOrWhiteSpace(task.Notes))
                 {
@@ -130,7 +131,7 @@ public static class MarkdownService
                     var subTitle = subTask.Title.Replace('\r', ' ').Replace('\n', ' ').Trim();
                     builder.AppendLine($"    - [{(subTask.IsCompleted ? "x" : " ")}] {subTitle}");
                     if (subTask.Priority > 0)
-                        builder.AppendLine($"      - 优先级：{PriorityText(subTask.Priority)}");
+                        builder.AppendLine($"      - {Localization.T("MdPriority")}{sep}{Localization.PriorityName(subTask.Priority)}");
                 }
 
                 foreach (var image in task.Images)
@@ -143,7 +144,7 @@ public static class MarkdownService
                         continue;
                     }
 
-                    builder.AppendLine($"  ![图片]({compressed.DataUri})");
+                    builder.AppendLine($"  ![{Localization.T("MdImageAlt")}]({compressed.DataUri})");
                     embedded++;
                 }
 
@@ -168,7 +169,7 @@ public static class MarkdownService
         if (string.IsNullOrWhiteSpace(targetRoot)) return 0;
 
         var folder = Path.Combine(targetRoot,
-            Path.GetFileNameWithoutExtension(markdownPath) + "-原图");
+            Path.GetFileNameWithoutExtension(markdownPath) + Localization.T("MdOriginalsSuffix"));
         Directory.CreateDirectory(folder);
 
         var index = 0;
@@ -359,54 +360,61 @@ public static class MarkdownService
         var key = content[..separator].Trim();
         var value = content[(separator + 1)..].Trim();
 
-        switch (key)
+        // 中英文导出文件的元信息键都识别，保证切换语言后旧文件仍可导入。
+        switch (key.ToLowerInvariant())
         {
             case "到期":
             case "截止":
             case "截止日期":
+            case "due":
+            case "due date":
+            case "duedate":
                 task.DueDate = ParseDate(value);
                 break;
 
             case "优先级":
+            case "priority":
                 task.Priority = ParsePriority(value);
                 break;
 
             case "创建":
             case "创建时间":
+            case "created":
+            case "created at":
+            case "createdat":
                 task.CreatedAt = ParseDate(value);
                 break;
 
             case "完成":
             case "完成时间":
+            case "completed":
+            case "completed at":
+            case "completedat":
                 task.CompletedAt = ParseDate(value);
                 break;
 
             case "清单":
             case "所属清单":
+            case "list":
                 if (!string.IsNullOrWhiteSpace(value)) task.ListName = value;
                 break;
 
             case "备注":
             case "笔记":
+            case "notes":
+            case "note":
+            case "remark":
                 task.Notes = value;
                 break;
         }
     }
 
-    private static int ParsePriority(string value) => value.Trim() switch
+    private static int ParsePriority(string value) => value.Trim().ToLowerInvariant() switch
     {
-        "高" or "高优先级" or "3" => 3,
-        "中" or "中优先级" or "2" => 2,
-        "低" or "低优先级" or "1" => 1,
+        "高" or "高优先级" or "high" or "high priority" or "3" => 3,
+        "中" or "中优先级" or "medium" or "medium priority" or "2" => 2,
+        "低" or "低优先级" or "low" or "low priority" or "1" => 1,
         _ => 0
-    };
-
-    private static string PriorityText(int priority) => priority switch
-    {
-        >= 3 => "高",
-        2 => "中",
-        1 => "低",
-        _ => "无"
     };
 
     private static DateTime? ParseDate(string value)
@@ -422,19 +430,24 @@ public static class MarkdownService
                 DateTimeStyles.None, out var relaxed))
             return relaxed;
 
+        if (DateTime.TryParse(text, CultureInfo.GetCultureInfo("en-US"),
+                DateTimeStyles.None, out var english))
+            return english;
+
         return null;
     }
 
     private static string SanitizeFileName(string? title)
     {
+        var fallback = Localization.T("MdFallbackTaskName");
         var text = (title ?? string.Empty).Trim();
-        if (text.Length == 0) text = "任务";
+        if (text.Length == 0) text = fallback;
 
         var invalid = Path.GetInvalidFileNameChars();
         var cleaned = new string(text.Select(c => invalid.Contains(c) ? '_' : c).ToArray())
             .Trim()
             .TrimEnd('.', ' ');
-        if (cleaned.Length == 0) cleaned = "任务";
+        if (cleaned.Length == 0) cleaned = fallback;
         return cleaned.Length > 30 ? cleaned[..30] : cleaned;
     }
 }

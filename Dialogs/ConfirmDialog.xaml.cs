@@ -1,15 +1,20 @@
 using System.Windows;
 using System.Windows.Input;
 using System.Windows.Media;
+using TodoApp.Services;
+using Localization = TodoApp.Services.Localization;
 
 namespace TodoApp.Dialogs;
 
 public partial class ConfirmDialog : Window
 {
-    public ConfirmDialog(string title, string message, string confirmText = "确定",
-        string cancelText = "取消", bool showCancel = true, bool danger = true, string subtitle = "")
+    public ConfirmDialog(string title, string message, string? confirmText = null,
+        string? cancelText = null, bool showCancel = true, bool danger = true, string subtitle = "")
     {
         InitializeComponent();
+
+        confirmText ??= Localization.T("Ok");
+        cancelText ??= Localization.T("Cancel");
 
         TitleText.Text = title;
         MessageText.Text = message;
@@ -24,20 +29,20 @@ public partial class ConfirmDialog : Window
         {
             OkButton.Style = (Style)FindResource("BtnDanger");
             IconPath.Data = Geometry.Parse("M8,1.6 L15,14 H1 Z M8,6 V9.4 M8,11.4 V11.5");
-            IconPath.Stroke = (Brush)new BrushConverter().ConvertFromString("#E5484D")!;
-            IconHost.Background = (Brush)new BrushConverter().ConvertFromString("#FDECEC")!;
+            IconPath.Stroke = ThemeManager.BrushFor("#E5484D", "Foreground");
+            IconHost.Background = ThemeManager.BrushFor("#FDECEC", "Background");
         }
         else
         {
             OkButton.Style = (Style)FindResource("BtnPrimary");
             IconPath.Data = Geometry.Parse("M8,1.5 A6.5,6.5 0 1 1 7.99,1.5 Z M8,7.2 V11.6 M8,4.8 V4.9");
-            IconPath.Stroke = (Brush)new BrushConverter().ConvertFromString("#5B7CFA")!;
-            IconHost.Background = (Brush)new BrushConverter().ConvertFromString("#EEF2FF")!;
+            IconPath.Stroke = ThemeManager.BrushFor("#5B7CFA", "Stroke");
+            IconHost.Background = ThemeManager.BrushFor("#EEF2FF", "Background");
         }
     }
 
-    public static bool Ask(Window? owner, string title, string message, string confirmText = "确定",
-        bool danger = true, string subtitle = "", string cancelText = "取消")
+    public static bool Ask(Window? owner, string title, string message, string? confirmText = null,
+        bool danger = true, string subtitle = "", string? cancelText = null)
     {
         var dialog = new ConfirmDialog(title, message, confirmText, cancelText, true, danger, subtitle);
         Prepare(dialog, owner);
@@ -46,7 +51,7 @@ public partial class ConfirmDialog : Window
 
     public static void Info(Window? owner, string title, string message)
     {
-        var dialog = new ConfirmDialog(title, message, "知道了", string.Empty, false, false);
+        var dialog = new ConfirmDialog(title, message, Localization.T("GotIt"), string.Empty, false, false);
         Prepare(dialog, owner);
         dialog.ShowDialog();
     }

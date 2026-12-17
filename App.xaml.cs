@@ -5,6 +5,7 @@ using System.Threading;
 using System.Windows;
 using TodoApp.Dialogs;
 using TodoApp.Services;
+using Localization = TodoApp.Services.Localization;
 
 namespace TodoApp;
 
@@ -30,12 +31,16 @@ public partial class App : Application
             return;
         }
 
+        // 语言要在加载数据和创建窗口之前确定：示例数据、转换器、XAML 文案都依赖它。
+        Localization.Initialize(AppSettings.LoadLanguage());
+        ThemeManager.Initialize(AppSettings.LoadTheme(), AppSettings.LoadThemeImage());
+
         DispatcherUnhandledException += (_, args) =>
         {
             LogError(args.Exception);
-            var message = "出现了一点问题：" + args.Exception.Message + "\n\n应用会继续运行，详细信息已写入日志。";
+            var message = Localization.F("UnexpectedErrorMsg", args.Exception.Message);
             if (MainWindow is { IsVisible: true } window)
-                ConfirmDialog.Info(window, "出了点小问题", message);
+                ConfirmDialog.Info(window, Localization.T("UnexpectedErrorTitle"), message);
             else
                 MessageBox.Show(message, "Todo", MessageBoxButton.OK, MessageBoxImage.Warning);
             args.Handled = true;

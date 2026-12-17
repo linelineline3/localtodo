@@ -5,6 +5,7 @@ using System.Windows.Data;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
 using TodoApp.Services;
+using Localization = TodoApp.Services.Localization;
 
 namespace TodoApp.Converters;
 
@@ -50,8 +51,6 @@ public class IntToVisibilityConverter : IValueConverter
 
 public class DueTextConverter : IMultiValueConverter
 {
-    private static readonly CultureInfo Zh = CultureInfo.GetCultureInfo("zh-CN");
-
     // values: [0] DueDate, [1] IsCompleted
     public object Convert(object[] values, Type targetType, object? parameter, CultureInfo culture)
     {
@@ -59,16 +58,16 @@ public class DueTextConverter : IMultiValueConverter
 
         // 已完成的任务不再提示逾期，仅显示日期，避免“做完了还欠着”的误导。
         if (values.Length > 1 && values[1] is bool completed && completed)
-            return date.ToString("M月d日", Zh);
+            return Localization.FormatDate(date, "MonthDayFormat");
 
         var delta = (date.Date - DateTime.Today).Days;
         return delta switch
         {
-            < 0 => $"逾期 {(DateTime.Today - date.Date).Days} 天",
-            0 => "今天",
-            1 => "明天",
-            2 => "后天",
-            _ => date.ToString("M月d日", Zh)
+            < 0 => Localization.OverdueText(-delta),
+            0 => Localization.T("Today"),
+            1 => Localization.T("Tomorrow"),
+            2 => Localization.T("DayAfterTomorrow"),
+            _ => Localization.FormatDate(date, "MonthDayFormat")
         };
     }
 
@@ -78,26 +77,24 @@ public class DueTextConverter : IMultiValueConverter
 
 public class DueFullTextConverter : IMultiValueConverter
 {
-    private static readonly CultureInfo Zh = CultureInfo.GetCultureInfo("zh-CN");
-
     // values: [0] DueDate, [1] IsCompleted
     public object Convert(object[] values, Type targetType, object? parameter, CultureInfo culture)
     {
-        if (values.Length == 0 || values[0] is not DateTime date) return "未设置";
+        if (values.Length == 0 || values[0] is not DateTime date) return Localization.T("DueNotSet");
 
         if (values.Length > 1 && values[1] is bool completed && completed)
-            return date.ToString("M月d日 dddd", Zh);
+            return Localization.FormatDate(date, "MonthDayWeekFormat");
 
         var delta = (date.Date - DateTime.Today).Days;
         var prefix = delta switch
         {
-            < 0 => $"逾期 {(DateTime.Today - date.Date).Days} 天 · ",
-            0 => "今天 · ",
-            1 => "明天 · ",
-            2 => "后天 · ",
+            < 0 => Localization.OverdueText(-delta) + " · ",
+            0 => Localization.T("Today") + " · ",
+            1 => Localization.T("Tomorrow") + " · ",
+            2 => Localization.T("DayAfterTomorrow") + " · ",
             _ => string.Empty
         };
-        return prefix + date.ToString("M月d日 dddd", Zh);
+        return prefix + Localization.FormatDate(date, "MonthDayWeekFormat");
     }
 
     public object[] ConvertBack(object value, Type[] targetTypes, object? parameter, CultureInfo culture)
@@ -106,18 +103,19 @@ public class DueFullTextConverter : IMultiValueConverter
 
 public class DueBrushConverter : IMultiValueConverter
 {
-    private static readonly SolidColorBrush Overdue = new((Color)ColorConverter.ConvertFromString("#E5484D"));
-    private static readonly SolidColorBrush Today = new((Color)ColorConverter.ConvertFromString("#F59E0B"));
-    private static readonly SolidColorBrush Normal = new((Color)ColorConverter.ConvertFromString("#8B94A9"));
-
     // values: [0] DueDate, [1] IsCompleted
     public object Convert(object[] values, Type targetType, object? parameter, CultureInfo culture)
     {
-        if (values.Length == 0 || values[0] is not DateTime date) return Normal;
-        if (values.Length > 1 && values[1] is bool completed && completed) return Normal;
+        var normal = ThemeManager.BrushFor("#8B94A9", "Foreground");
+        if (values.Length == 0 || values[0] is not DateTime date) return normal;
+        if (values.Length > 1 && values[1] is bool completed && completed) return normal;
 
         var delta = (date.Date - DateTime.Today).Days;
-        return delta < 0 ? Overdue : delta == 0 ? Today : Normal;
+        return delta < 0
+            ? ThemeManager.BrushFor("#E5484D", "Foreground")
+            : delta == 0
+                ? ThemeManager.BrushFor("#F59E0B", "Foreground")
+                : normal;
     }
 
     public object[] ConvertBack(object value, Type[] targetTypes, object? parameter, CultureInfo culture)
@@ -127,7 +125,7 @@ public class DueBrushConverter : IMultiValueConverter
 public class PriorityTextConverter : IValueConverter
 {
     public object Convert(object? value, Type targetType, object? parameter, CultureInfo culture)
-        => value is int p ? p switch { 3 => "高", 2 => "中", 1 => "低", _ => "" } : "";
+        => value is int p and > 0 ? Localization.PriorityName(p) : "";
 
     public object ConvertBack(object? value, Type targetType, object? parameter, CultureInfo culture)
         => throw new NotSupportedException();
@@ -135,13 +133,18 @@ public class PriorityTextConverter : IValueConverter
 
 public class PriorityForegroundConverter : IValueConverter
 {
-    private static readonly SolidColorBrush High = new((Color)ColorConverter.ConvertFromString("#E5484D"));
-    private static readonly SolidColorBrush Mid = new((Color)ColorConverter.ConvertFromString("#E8890C"));
-    private static readonly SolidColorBrush Low = new((Color)ColorConverter.ConvertFromString("#3B82F6"));
-    private static readonly SolidColorBrush None = new((Color)ColorConverter.ConvertFromString("#A5ADBF"));
-
     public object Convert(object? value, Type targetType, object? parameter, CultureInfo culture)
-        => value is int p ? p switch { 3 => High, 2 => Mid, 1 => Low, _ => None } : None;
+    {
+        return value is int p
+            ? p switch
+            {
+                3 => ThemeManager.BrushFor("#E5484D", "Foreground"),
+                2 => ThemeManager.BrushFor("#E8890C", "Foreground"),
+                1 => ThemeManager.BrushFor("#3B82F6", "Foreground"),
+                _ => ThemeManager.BrushFor("#A5ADBF", "Foreground")
+            }
+            : ThemeManager.BrushFor("#A5ADBF", "Foreground");
+    }
 
     public object ConvertBack(object? value, Type targetType, object? parameter, CultureInfo culture)
         => throw new NotSupportedException();
@@ -149,13 +152,18 @@ public class PriorityForegroundConverter : IValueConverter
 
 public class PriorityBackgroundConverter : IValueConverter
 {
-    private static readonly SolidColorBrush High = new((Color)ColorConverter.ConvertFromString("#FDEDEE"));
-    private static readonly SolidColorBrush Mid = new((Color)ColorConverter.ConvertFromString("#FEF4E4"));
-    private static readonly SolidColorBrush Low = new((Color)ColorConverter.ConvertFromString("#EBF2FE"));
-    private static readonly SolidColorBrush None = new((Color)ColorConverter.ConvertFromString("#F3F6FB"));
-
     public object Convert(object? value, Type targetType, object? parameter, CultureInfo culture)
-        => value is int p ? p switch { 3 => High, 2 => Mid, 1 => Low, _ => None } : None;
+    {
+        return value is int p
+            ? p switch
+            {
+                3 => ThemeManager.BrushFor("#FDEDEE", "Background"),
+                2 => ThemeManager.BrushFor("#FEF4E4", "Background"),
+                1 => ThemeManager.BrushFor("#EBF2FE", "Background"),
+                _ => ThemeManager.BrushFor("#F3F6FB", "Background")
+            }
+            : ThemeManager.BrushFor("#F3F6FB", "Background");
+    }
 
     public object ConvertBack(object? value, Type targetType, object? parameter, CultureInfo culture)
         => throw new NotSupportedException();
@@ -212,7 +220,7 @@ public class CreatedTextConverter : IValueConverter
     public object Convert(object? value, Type targetType, object? parameter, CultureInfo culture)
     {
         if (value is not DateTime date) return string.Empty;
-        return "创建于 " + date.ToString("M月d日 HH:mm", CultureInfo.GetCultureInfo("zh-CN"));
+        return Localization.F("CreatedAt", Localization.FormatDate(date, "MonthDayTimeFormat"));
     }
 
     public object ConvertBack(object? value, Type targetType, object? parameter, CultureInfo culture)

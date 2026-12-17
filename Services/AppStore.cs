@@ -91,7 +91,14 @@ public static class AppStore
                 if (normalized) Save();
             }
 
-            if (Lists.Count == 0) Seed();
+            if (Lists.Count == 0)
+            {
+                Seed();
+            }
+            else if (RefreshSampleTexts())
+            {
+                Save();
+            }
         }
         catch
         {
@@ -244,10 +251,72 @@ public static class AppStore
     public static readonly string[] SupportedImageExtensions =
         { ".jpg", ".jpeg", ".png", ".bmp", ".gif", ".tif", ".tiff" };
 
+    private static readonly (string TitleKey, string? NotesKey)[] SeedTaskDefs =
+    {
+        ("SeedTask1Title", "SeedTask1Notes"),
+        ("SeedTask2Title", "SeedTask2Notes"),
+        ("SeedTask3Title", null),
+        ("SeedTask4Title", null)
+    };
+
+    private static bool MatchesAnyLanguage(string? value, string key)
+        => value == Localization.ForLanguage(key, false) || value == Localization.ForLanguage(key, true);
+
+    /// <summary>
+    /// 让未被用户修改过的内置示例清单 / 示例任务标题与备注跟随界面语言切换。
+    /// 用户改过名称或内容的示例会被视为用户数据，保持原样不覆盖。
+    /// </summary>
+    public static bool RefreshSampleTexts()
+    {
+        var changed = false;
+
+        foreach (var list in Lists)
+        {
+            string? key = null;
+            if (list.Color == "#5B7CFA" && MatchesAnyLanguage(list.Name, "SeedWorkList")) key = "SeedWorkList";
+            else if (list.Color == "#22B8A6" && MatchesAnyLanguage(list.Name, "SeedLifeList")) key = "SeedLifeList";
+
+            if (key == null) continue;
+            var target = Localization.T(key);
+            if (list.Name == target) continue;
+            list.Name = target;
+            changed = true;
+        }
+
+        foreach (var task in Tasks)
+        {
+            foreach (var def in SeedTaskDefs)
+            {
+                if (!MatchesAnyLanguage(task.Title, def.TitleKey)) continue;
+
+                var title = Localization.T(def.TitleKey);
+                if (task.Title != title)
+                {
+                    task.Title = title;
+                    changed = true;
+                }
+
+                if (def.NotesKey != null && MatchesAnyLanguage(task.Notes, def.NotesKey))
+                {
+                    var notes = Localization.T(def.NotesKey);
+                    if (task.Notes != notes)
+                    {
+                        task.Notes = notes;
+                        changed = true;
+                    }
+                }
+
+                break;
+            }
+        }
+
+        return changed;
+    }
+
     private static void Seed()
     {
-        var work = new TodoList { Name = "工作", Color = "#5B7CFA" };
-        var life = new TodoList { Name = "生活", Color = "#22B8A6" };
+        var work = new TodoList { Name = Localization.T("SeedWorkList"), Color = "#5B7CFA" };
+        var life = new TodoList { Name = Localization.T("SeedLifeList"), Color = "#22B8A6" };
         Lists.Clear();
         Lists.Add(work);
         Lists.Add(life);
@@ -255,8 +324,8 @@ public static class AppStore
         Tasks.Clear();
         Tasks.Add(new TodoItem
         {
-            Title = "欢迎使用 Todo，点开我看看详情",
-            Notes = "这是一款轻量的本地待办应用：\n· 左侧切换智能清单与自定义清单\n· 在详情里设置到期日、优先级\n· 图片可以直接拖进来",
+            Title = Localization.T("SeedTask1Title"),
+            Notes = Localization.T("SeedTask1Notes"),
             ListId = work.Id,
             DueDate = DateTime.Today,
             Priority = 3,
@@ -264,8 +333,8 @@ public static class AppStore
         });
         Tasks.Add(new TodoItem
         {
-            Title = "给任务添加一张图片",
-            Notes = "任务详情 → 图片附件 → 添加图片，或把图片文件拖拽到详情面板。",
+            Title = Localization.T("SeedTask2Title"),
+            Notes = Localization.T("SeedTask2Notes"),
             ListId = work.Id,
             DueDate = DateTime.Today,
             Priority = 2,
@@ -273,14 +342,14 @@ public static class AppStore
         });
         Tasks.Add(new TodoItem
         {
-            Title = "规划明天的三件重要小事",
+            Title = Localization.T("SeedTask3Title"),
             ListId = life.Id,
             DueDate = DateTime.Today.AddDays(1),
             CreatedAt = DateTime.Now.AddMinutes(-20)
         });
         var done = new TodoItem
         {
-            Title = "创建第一个任务",
+            Title = Localization.T("SeedTask4Title"),
             ListId = work.Id,
             IsCompleted = true,
             CompletedAt = DateTime.Now.AddMinutes(-10),

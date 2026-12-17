@@ -148,6 +148,16 @@ public class TodoItem : INotifyPropertyChanged
         HookSubTasks();
     }
 
+    /// <summary>语言切换后让依赖本地化的日期、优先级、清单名等绑定重新计算。</summary>
+    public void RefreshLocalizedBindings()
+    {
+        OnPropertyChanged(nameof(CreatedAt));
+        OnPropertyChanged(nameof(DueDate));
+        OnPropertyChanged(nameof(IsCompleted));
+        OnPropertyChanged(nameof(Priority));
+        OnPropertyChanged(nameof(ListName));
+    }
+
     private void HookImages()
     {
         _images.CollectionChanged -= Images_CollectionChanged;

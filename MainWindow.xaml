@@ -2,9 +2,10 @@
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:shell="clr-namespace:System.Windows.Shell;assembly=PresentationFramework"
+        xmlns:loc="clr-namespace:TodoApp.Services"
         Title="Todo" Width="1260" Height="820" MinWidth="1040" MinHeight="660"
         WindowStartupLocation="CenterScreen" WindowStyle="None" ResizeMode="CanResize"
-        Background="#F4F6FB" FontFamily="Microsoft YaHei UI" FontSize="13"
+        Background="{DynamicResource T_Background_F4F6FB}" FontFamily="Microsoft YaHei UI" FontSize="13"
         UseLayoutRounding="True" SnapsToDevicePixels="True" TextOptions.TextFormattingMode="Display"
         Closing="Window_Closing" StateChanged="Window_StateChanged" PreviewKeyDown="Window_PreviewKeyDown">
 
@@ -18,7 +19,7 @@
         <!-- ==================== 任务卡片 ==================== -->
         <DataTemplate x:Key="TaskCardTemplate">
             <Border x:Name="Card" Margin="0,0,0,10" Padding="13,12" CornerRadius="12"
-                    Background="#FFFFFF" BorderBrush="#E9EDF5" BorderThickness="1"
+                    Background="{DynamicResource T_Background_FFFFFF}" BorderBrush="{DynamicResource T_BorderBrush_E9EDF5}" BorderThickness="1"
                     Cursor="Hand" MouseLeftButtonDown="TaskCard_MouseDown">
                 <Border.Effect>
                     <DropShadowEffect BlurRadius="12" ShadowDepth="2" Direction="270" Opacity="0.05" Color="#22304A"/>
@@ -35,10 +36,10 @@
 
                     <StackPanel Grid.Column="1" Margin="0,0,8,0">
                         <TextBlock x:Name="TitleText" Text="{Binding Title}" FontSize="14" FontWeight="SemiBold"
-                                   Foreground="#1B2232" TextWrapping="Wrap" LineHeight="20"/>
+                                   Foreground="{DynamicResource T_Foreground_1B2232}" TextWrapping="Wrap" LineHeight="20"/>
                         <WrapPanel Margin="0,7,0,0">
                             <Button x:Name="DueChip" Style="{StaticResource CardChip}" Margin="0,0,6,2"
-                                    Click="CardDue_Click" ToolTip="点击设置截止日期">
+                                    Click="CardDue_Click" ToolTip="{loc:Loc TipSetDue}">
                                 <StackPanel Orientation="Horizontal">
                                     <Path Data="M2.4,3.4 H13.6 A1.3,1.3 0 0 1 14.9,4.7 V13.6 A1.3,1.3 0 0 1 13.6,14.9 H2.4 A1.3,1.3 0 0 1 1.1,13.6 V4.7 A1.3,1.3 0 0 1 2.4,3.4 Z M1.1,7 H14.9 M4.6,1.6 V4.4 M11.4,1.6 V4.4"
                                           Width="11" Height="11" Stretch="Uniform" Fill="Transparent"
@@ -67,12 +68,12 @@
                                 </StackPanel>
                             </Button>
 
-                            <Button x:Name="DueEmptyChip" Content="+ 日期" Style="{StaticResource CardEmptyChip}"
-                                    Click="CardDue_Click" Visibility="Collapsed" ToolTip="点击设置截止日期"/>
+                            <Button x:Name="DueEmptyChip" Content="{loc:Loc ChipAddDate}" Style="{StaticResource CardEmptyChip}"
+                                    Click="CardDue_Click" Visibility="Collapsed" ToolTip="{loc:Loc TipSetDue}"/>
 
                             <Button x:Name="PriorityChip" Style="{StaticResource CardChip}" Margin="0,0,6,2"
                                     Background="{Binding Priority, Converter={StaticResource PriorityBg}}"
-                                    Click="CardPriority_Click" ToolTip="点击设置优先级">
+                                    Click="CardPriority_Click" ToolTip="{loc:Loc TipSetPriority}">
                                 <StackPanel Orientation="Horizontal">
                                     <Path Data="M3,1.5 V14.5 M3,2 H12 L9.6,5.4 L12,8.8 H3"
                                           Width="10" Height="10" Stretch="Uniform" Fill="Transparent"
@@ -84,25 +85,25 @@
                                 </StackPanel>
                             </Button>
 
-                            <Button x:Name="PriorityEmptyChip" Content="+ 优先级" Style="{StaticResource CardEmptyChip}"
-                                    Click="CardPriority_Click" Visibility="Collapsed" ToolTip="点击设置优先级"/>
+                            <Button x:Name="PriorityEmptyChip" Content="{loc:Loc ChipAddPriority}" Style="{StaticResource CardEmptyChip}"
+                                    Click="CardPriority_Click" Visibility="Collapsed" ToolTip="{loc:Loc TipSetPriority}"/>
 
                             <Button x:Name="ListChip" Style="{StaticResource CardChip}" Margin="0,0,6,2"
-                                    Click="CardList_Click" ToolTip="点击移动到其他清单">
+                                    Click="CardList_Click" ToolTip="{loc:Loc TipMoveList}">
                                 <StackPanel Orientation="Horizontal">
                                     <Ellipse Width="7" Height="7" Fill="{Binding ListColor}" VerticalAlignment="Center"/>
-                                    <TextBlock Text="{Binding ListName}" Foreground="#8B94A9" FontSize="11.5"
+                                    <TextBlock Text="{Binding ListName}" Foreground="{DynamicResource T_Foreground_8B94A9}" FontSize="11.5"
                                                Margin="5,0,0,0" VerticalAlignment="Center"/>
                                 </StackPanel>
                             </Button>
 
                             <Button x:Name="ImgChip" Style="{StaticResource CardChip}" Margin="0,0,6,2"
-                                    Click="CardImages_Click" ToolTip="点击查看图片">
+                                    Click="CardImages_Click" ToolTip="{loc:Loc TipViewImages}">
                                 <StackPanel Orientation="Horizontal">
                                     <Path Data="M2,2.5 H14 A1.2,1.2 0 0 1 15.2,3.7 V12.3 A1.2,1.2 0 0 1 14,13.5 H2 A1.2,1.2 0 0 1 0.8,12.3 V3.7 A1.2,1.2 0 0 1 2,2.5 Z M0.8,11.2 L5.2,6.8 L8.2,9.8 L10.4,7.6 L15.2,12.4 M11,5.2 A1.1,1.1 0 1 1 10.99,5.2 Z"
                                           Width="11" Height="11" Stretch="Uniform" Fill="Transparent"
-                                          Stroke="#98A2B5" StrokeThickness="1.3" VerticalAlignment="Center"/>
-                                    <TextBlock Text="{Binding Images.Count}" Foreground="#8B94A9" FontSize="11.5"
+                                          Stroke="{DynamicResource T_Stroke_98A2B5}" StrokeThickness="1.3" VerticalAlignment="Center"/>
+                                    <TextBlock Text="{Binding Images.Count}" Foreground="{DynamicResource T_Foreground_8B94A9}" FontSize="11.5"
                                                Margin="4,0,0,0" VerticalAlignment="Center"/>
                                 </StackPanel>
                             </Button>
@@ -110,12 +111,12 @@
                             <Button x:Name="SubTaskChip" Style="{StaticResource CardChip}" Margin="0,0,6,2"
                                     Click="CardSubTasks_Click"
                                     Visibility="{Binding HasSubTasks, Converter={StaticResource BoolToVis}}"
-                                    ToolTip="查看并编辑子任务">
+                                    ToolTip="{loc:Loc TipEditSubTasks}">
                                 <StackPanel Orientation="Horizontal">
                                     <Path Data="M3,2.5 H13 M3,8 H13 M3,13.5 H9 M6,5 V11"
                                           Width="11" Height="11" Stretch="Uniform" Fill="Transparent"
-                                          Stroke="#98A2B5" StrokeThickness="1.3" VerticalAlignment="Center"/>
-                                    <TextBlock Text="{Binding SubTaskProgressText}" Foreground="#8B94A9" FontSize="11.5"
+                                          Stroke="{DynamicResource T_Stroke_98A2B5}" StrokeThickness="1.3" VerticalAlignment="Center"/>
+                                    <TextBlock Text="{Binding SubTaskProgressText}" Foreground="{DynamicResource T_Foreground_8B94A9}" FontSize="11.5"
                                                Margin="4,0,0,0" VerticalAlignment="Center"/>
                                 </StackPanel>
                             </Button>
@@ -123,9 +124,9 @@
                     </StackPanel>
 
                     <Border x:Name="CoverBorder" Grid.Column="2" Width="46" Height="46" CornerRadius="9"
-                            ClipToBounds="True" VerticalAlignment="Center" Background="#EEF2F8"
-                            Cursor="Hand" MouseLeftButtonDown="CardImage_MouseDown" ToolTip="点击查看图片"
-                            AutomationProperties.Name="查看任务图片">
+                            ClipToBounds="True" VerticalAlignment="Center" Background="{DynamicResource T_Background_EEF2F8}"
+                            Cursor="Hand" MouseLeftButtonDown="CardImage_MouseDown" ToolTip="{loc:Loc TipViewImages}"
+                            AutomationProperties.Name="{loc:Loc ViewTaskImages}">
                         <Image Source="{Binding CoverImage, Converter={StaticResource ImgThumb}, ConverterParameter=120}"
                                Stretch="UniformToFill"/>
                     </Border>
@@ -175,12 +176,12 @@
                 </DataTrigger>
                 <DataTrigger Binding="{Binding IsCompleted}" Value="True">
                     <Setter TargetName="TitleText" Property="TextDecorations" Value="Strikethrough"/>
-                    <Setter TargetName="TitleText" Property="Foreground" Value="#A5ADBF"/>
-                    <Setter TargetName="Card" Property="Background" Value="#FBFCFE"/>
+                    <Setter TargetName="TitleText" Property="Foreground" Value="{DynamicResource T_Foreground_A5ADBF}"/>
+                    <Setter TargetName="Card" Property="Background" Value="{DynamicResource T_Background_FBFCFE}"/>
                 </DataTrigger>
                 <DataTrigger Binding="{Binding IsSelected}" Value="True">
-                    <Setter TargetName="Card" Property="BorderBrush" Value="#AEBDFB"/>
-                    <Setter TargetName="Card" Property="Background" Value="#FCFDFF"/>
+                    <Setter TargetName="Card" Property="BorderBrush" Value="{DynamicResource T_BorderBrush_AEBDFB}"/>
+                    <Setter TargetName="Card" Property="Background" Value="{DynamicResource T_Background_FCFDFF}"/>
                     <Setter TargetName="Card" Property="Effect">
                         <Setter.Value>
                             <DropShadowEffect BlurRadius="16" ShadowDepth="3" Direction="270" Opacity="0.13" Color="#4C63E6"/>
@@ -192,7 +193,10 @@
 
     </Window.Resources>
 
-    <Border x:Name="RootBorder" BorderBrush="#E2E7F1" BorderThickness="1" Background="#F4F6FB">
+    <Grid x:Name="WindowRoot">
+    <Image x:Name="ThemeWallpaper" Stretch="UniformToFill" Visibility="Collapsed" IsHitTestVisible="False"/>
+    <Border x:Name="ThemeVeil" Background="{DynamicResource WallpaperVeilBrush}" Visibility="Collapsed" IsHitTestVisible="False"/>
+    <Border x:Name="RootBorder" BorderBrush="{DynamicResource T_BorderBrush_E2E7F1}" BorderThickness="1" Background="{DynamicResource T_Background_F4F6FB}">
         <Grid>
             <Grid.RowDefinitions>
                 <RowDefinition Height="44"/>
@@ -200,7 +204,7 @@
             </Grid.RowDefinitions>
 
             <!-- ==================== 标题栏 ==================== -->
-            <Grid Grid.Row="0" Background="#FFFFFF">
+            <Grid Grid.Row="0" Background="{DynamicResource T_Background_FFFFFF}">
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="252"/>
                     <ColumnDefinition Width="*"/>
@@ -209,14 +213,14 @@
 
                 <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="16,0,0,0"
                             Background="Transparent" MouseLeftButtonDown="TitleBar_MouseDown">
-                    <Border Width="22" Height="22" CornerRadius="6" Background="{StaticResource AccentBrush}">
+                    <Border Width="22" Height="22" CornerRadius="6" Background="{DynamicResource AccentBrush}">
                         <Path Data="M3,8.5 L6,11.5 L12,4.5" Stroke="White" StrokeThickness="2"
                               StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round"/>
                     </Border>
-                    <TextBlock Text="Todo" FontSize="14.5" FontWeight="Bold" Foreground="#1B2232"
+                    <TextBlock Text="Todo" FontSize="14.5" FontWeight="Bold" Foreground="{DynamicResource T_Foreground_1B2232}"
                                Margin="9,0,0,0" VerticalAlignment="Center"/>
-                    <Border Background="#EEF2FF" CornerRadius="6" Padding="6,1.5" Margin="8,0,0,0" VerticalAlignment="Center">
-                        <TextBlock Text="本地版" FontSize="9.5" Foreground="#5B7CFA"/>
+                    <Border Background="{DynamicResource T_Background_EEF2FF}" CornerRadius="6" Padding="6,1.5" Margin="8,0,0,0" VerticalAlignment="Center">
+                        <TextBlock Text="{loc:Loc LocalBadge}" FontSize="9.5" Foreground="{DynamicResource T_Foreground_5B7CFA}"/>
                     </Border>
                 </StackPanel>
 
@@ -224,15 +228,15 @@
 
                 <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Stretch">
                     <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,14,0">
-                        <Ellipse Width="6" Height="6" Fill="#2FB67C" VerticalAlignment="Center"/>
-                        <TextBlock x:Name="SaveHint" Text="已保存" FontSize="10.5" Foreground="#A3ABBC"
+                        <Ellipse Width="6" Height="6" Fill="{DynamicResource T_Fill_2FB67C}" VerticalAlignment="Center"/>
+                        <TextBlock x:Name="SaveHint" Text="{loc:Loc Saved}" FontSize="10.5" Foreground="{DynamicResource T_Foreground_A3ABBC}"
                                    VerticalAlignment="Center" Margin="5,0,0,0"/>
                     </StackPanel>
-                    <Button Style="{StaticResource WinBtn}" Click="Min_Click" ToolTip="最小化">
+                    <Button Style="{StaticResource WinBtn}" Click="Min_Click" ToolTip="{loc:Loc Minimize}">
                         <Path Data="M3,8 H13" Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"
                               StrokeThickness="1.2" Width="16" Height="16" Stretch="Uniform"/>
                     </Button>
-                    <Button Style="{StaticResource WinBtn}" Click="Max_Click" ToolTip="最大化">
+                    <Button Style="{StaticResource WinBtn}" Click="Max_Click" ToolTip="{loc:Loc Maximize}">
                         <Grid Width="16" Height="16">
                             <Path x:Name="MaxIcon" Data="M3,3 H13 V13 H3 Z"
                                   Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"
@@ -242,7 +246,7 @@
                                   StrokeThickness="1.2" Stretch="Uniform"/>
                         </Grid>
                     </Button>
-                    <Button Style="{StaticResource WinBtnClose}" Click="Close_Click" ToolTip="关闭">
+                    <Button Style="{StaticResource WinBtnClose}" Click="Close_Click" ToolTip="{loc:Loc Close}">
                         <Path Data="M4,4 L12,12 M12,4 L4,12"
                               Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"
                               StrokeThickness="1.2" Width="16" Height="16" Stretch="Uniform"/>
@@ -259,7 +263,7 @@
                 </Grid.ColumnDefinitions>
 
                 <!-- ============ 左侧：清单导航 ============ -->
-                <Border Grid.Column="0" Background="#FFFFFF" BorderBrush="#EEF1F7" BorderThickness="0,0,1,0">
+                <Border Grid.Column="0" Background="{DynamicResource T_Background_FFFFFF}" BorderBrush="{DynamicResource T_BorderBrush_EEF1F7}" BorderThickness="0,0,1,0">
                     <Grid>
                         <Grid.RowDefinitions>
                             <RowDefinition Height="Auto"/>
@@ -269,18 +273,18 @@
                             <RowDefinition Height="Auto"/>
                         </Grid.RowDefinitions>
 
-                        <Border Grid.Row="0" Height="36" CornerRadius="10" Background="#F3F5FA" Margin="16,14,16,4" Padding="10,0">
+                        <Border Grid.Row="0" Height="36" CornerRadius="10" Background="{DynamicResource T_Background_F3F5FA}" Margin="16,14,16,4" Padding="10,0">
                             <Grid>
                                 <Grid.ColumnDefinitions>
                                     <ColumnDefinition Width="20"/>
                                     <ColumnDefinition Width="*"/>
                                 </Grid.ColumnDefinitions>
                                 <Path Data="M6.8,1.8 A5,5 0 1 1 6.79,1.8 Z M10.4,10.4 L14.8,14.8"
-                                      Width="13" Height="13" Stretch="Uniform" Fill="Transparent" Stroke="#98A1B3"
+                                      Width="13" Height="13" Stretch="Uniform" Fill="Transparent" Stroke="{DynamicResource T_Stroke_98A1B3}"
                                       StrokeThickness="1.5" HorizontalAlignment="Left" VerticalAlignment="Center"/>
                                 <Grid Grid.Column="1" Margin="2,0,0,0">
                                     <TextBox x:Name="SearchBox" FontSize="12.6" TextChanged="SearchBox_TextChanged"/>
-                                    <TextBlock Text="搜索任务" FontSize="12.6" Foreground="#A7AFC0"
+                                    <TextBlock Text="{loc:Loc SearchPlaceholder}" FontSize="12.6" Foreground="{DynamicResource T_Foreground_A7AFC0}"
                                                VerticalAlignment="Center" IsHitTestVisible="False">
                                         <TextBlock.Style>
                                             <Style TargetType="TextBlock">
@@ -301,7 +305,7 @@
                                       Margin="10,0,4,0" Focusable="False">
                             <StackPanel Margin="0,4,0,8">
 
-                                <TextBlock Text="智能清单" FontSize="10.5" FontWeight="SemiBold" Foreground="#9AA3B8"
+                                <TextBlock Text="{loc:Loc SmartLists}" FontSize="10.5" FontWeight="SemiBold" Foreground="{DynamicResource T_Foreground_9AA3B8}"
                                            Margin="12,8,0,6"/>
 
                                 <RadioButton x:Name="NavToday" Style="{StaticResource NavItem}" GroupName="Filter"
@@ -317,9 +321,9 @@
                                               Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=RadioButton}}"
                                               StrokeThickness="1.6" StrokeStartLineCap="Round" StrokeEndLineCap="Round"
                                               HorizontalAlignment="Left" VerticalAlignment="Center"/>
-                                        <TextBlock Grid.Column="1" Text="今天" VerticalAlignment="Center" FontSize="13.2"/>
+                                        <TextBlock Grid.Column="1" Text="{loc:Loc Today}" VerticalAlignment="Center" FontSize="13.2"/>
                                         <TextBlock Grid.Column="2" Text="{Binding TodayCount}" VerticalAlignment="Center"
-                                                   FontSize="11.5" Foreground="#A9B1C2" Margin="0,0,2,0"/>
+                                                   FontSize="11.5" Foreground="{DynamicResource T_Foreground_A9B1C2}" Margin="0,0,2,0"/>
                                     </Grid>
                                 </RadioButton>
 
@@ -336,9 +340,9 @@
                                               Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=RadioButton}}"
                                               StrokeThickness="1.5" StrokeLineJoin="Round"
                                               HorizontalAlignment="Left" VerticalAlignment="Center"/>
-                                        <TextBlock Grid.Column="1" Text="重要" VerticalAlignment="Center" FontSize="13.2"/>
+                                        <TextBlock Grid.Column="1" Text="{loc:Loc Important}" VerticalAlignment="Center" FontSize="13.2"/>
                                         <TextBlock Grid.Column="2" Text="{Binding ImportantCount}" VerticalAlignment="Center"
-                                                   FontSize="11.5" Foreground="#A9B1C2" Margin="0,0,2,0"/>
+                                                   FontSize="11.5" Foreground="{DynamicResource T_Foreground_A9B1C2}" Margin="0,0,2,0"/>
                                     </Grid>
                                 </RadioButton>
 
@@ -355,9 +359,9 @@
                                               Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=RadioButton}}"
                                               StrokeThickness="1.5" StrokeLineJoin="Round"
                                               HorizontalAlignment="Left" VerticalAlignment="Center"/>
-                                        <TextBlock Grid.Column="1" Text="计划中" VerticalAlignment="Center" FontSize="13.2"/>
+                                        <TextBlock Grid.Column="1" Text="{loc:Loc Planned}" VerticalAlignment="Center" FontSize="13.2"/>
                                         <TextBlock Grid.Column="2" Text="{Binding PlannedCount}" VerticalAlignment="Center"
-                                                   FontSize="11.5" Foreground="#A9B1C2" Margin="0,0,2,0"/>
+                                                   FontSize="11.5" Foreground="{DynamicResource T_Foreground_A9B1C2}" Margin="0,0,2,0"/>
                                     </Grid>
                                 </RadioButton>
 
@@ -374,9 +378,9 @@
                                               Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=RadioButton}}"
                                               StrokeThickness="1.6" StrokeStartLineCap="Round" StrokeEndLineCap="Round"
                                               HorizontalAlignment="Left" VerticalAlignment="Center"/>
-                                        <TextBlock Grid.Column="1" Text="全部任务" VerticalAlignment="Center" FontSize="13.2"/>
+                                        <TextBlock Grid.Column="1" Text="{loc:Loc AllTasks}" VerticalAlignment="Center" FontSize="13.2"/>
                                         <TextBlock Grid.Column="2" Text="{Binding AllCount}" VerticalAlignment="Center"
-                                                   FontSize="11.5" Foreground="#A9B1C2" Margin="0,0,2,0"/>
+                                                   FontSize="11.5" Foreground="{DynamicResource T_Foreground_A9B1C2}" Margin="0,0,2,0"/>
                                     </Grid>
                                 </RadioButton>
 
@@ -393,17 +397,17 @@
                                               Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=RadioButton}}"
                                               StrokeThickness="1.5" StrokeLineJoin="Round" StrokeStartLineCap="Round"
                                               StrokeEndLineCap="Round" HorizontalAlignment="Left" VerticalAlignment="Center"/>
-                                        <TextBlock Grid.Column="1" Text="已完成" VerticalAlignment="Center" FontSize="13.2"/>
+                                        <TextBlock Grid.Column="1" Text="{loc:Loc Completed}" VerticalAlignment="Center" FontSize="13.2"/>
                                         <TextBlock Grid.Column="2" Text="{Binding CompletedCount}" VerticalAlignment="Center"
-                                                   FontSize="11.5" Foreground="#A9B1C2" Margin="0,0,2,0"/>
+                                                   FontSize="11.5" Foreground="{DynamicResource T_Foreground_A9B1C2}" Margin="0,0,2,0"/>
                                     </Grid>
                                 </RadioButton>
 
                                 <Grid Margin="12,16,6,4">
-                                    <TextBlock Text="我的清单" FontSize="10.5" FontWeight="SemiBold" Foreground="#9AA3B8"
+                                    <TextBlock Text="{loc:Loc MyLists}" FontSize="10.5" FontWeight="SemiBold" Foreground="{DynamicResource T_Foreground_9AA3B8}"
                                                VerticalAlignment="Center"/>
                                     <Button Style="{StaticResource IconBtn}" Width="22" Height="22" HorizontalAlignment="Right"
-                                            Click="AddList_Click" ToolTip="新建清单">
+                                            Click="AddList_Click" ToolTip="{loc:Loc TipNewList}">
                                         <Path Data="M8,3 V13 M3,8 H13" Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"
                                               StrokeThickness="1.6" StrokeStartLineCap="Round" Width="11" Height="11" Stretch="Uniform"/>
                                     </Button>
@@ -428,7 +432,7 @@
                                                            VerticalAlignment="Center" TextTrimming="CharacterEllipsis"
                                                            Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=ListBoxItem}}"/>
                                                 <TextBlock Grid.Column="2" Text="{Binding Count}" FontSize="11.5"
-                                                           Foreground="#A9B1C2" VerticalAlignment="Center" Margin="6,0,2,0"/>
+                                                           Foreground="{DynamicResource T_Foreground_A9B1C2}" VerticalAlignment="Center" Margin="6,0,2,0"/>
                                             </Grid>
                                         </DataTemplate>
                                     </ListBox.ItemTemplate>
@@ -438,7 +442,7 @@
                         </ScrollViewer>
 
                         <Button x:Name="SettingsBtn" Grid.Row="2" Style="{StaticResource SideLinkButton}"
-                                Margin="14,2,14,0" Click="Settings_Click" ToolTip="数据保存位置与偏好">
+                                Margin="14,2,14,0" Click="Settings_Click" ToolTip="{loc:Loc TipSettings}">
                             <Grid>
                                 <Grid.ColumnDefinitions>
                                     <ColumnDefinition Width="24"/>
@@ -446,15 +450,15 @@
                                 </Grid.ColumnDefinitions>
                                 <Path Data="M2.2,4.4 H13.8 M2.2,8 H13.8 M2.2,11.6 H13.8 M5.2,2.2 V6.6 M10.2,5.8 V10.2 M6.6,9.4 V13.8"
                                       Width="14" Height="14" Stretch="Uniform" Fill="Transparent"
-                                      Stroke="#7C879C" StrokeThickness="1.5" StrokeStartLineCap="Round"
+                                      Stroke="{DynamicResource T_Stroke_7C879C}" StrokeThickness="1.5" StrokeStartLineCap="Round"
                                       StrokeEndLineCap="Round" HorizontalAlignment="Left" VerticalAlignment="Center"/>
-                                <TextBlock Grid.Column="1" Text="设置" FontSize="12.5" Foreground="#4E5A70"
+                                <TextBlock Grid.Column="1" Text="{loc:Loc Settings}" FontSize="12.5" Foreground="{DynamicResource T_Foreground_4E5A70}"
                                            VerticalAlignment="Center"/>
                             </Grid>
                         </Button>
 
                         <Button x:Name="DataMenuBtn" Grid.Row="3" Style="{StaticResource SideLinkButton}"
-                                Margin="14,0,14,2" Click="DataMenu_Click" ToolTip="导入或导出 Markdown">
+                                Margin="14,0,14,2" Click="DataMenu_Click" ToolTip="{loc:Loc TipImportExport}">
                             <Grid>
                                 <Grid.ColumnDefinitions>
                                     <ColumnDefinition Width="24"/>
@@ -463,35 +467,35 @@
                                 </Grid.ColumnDefinitions>
                                 <Path Data="M8,2.5 V10 M4.8,6.8 L8,10 L11.2,6.8 M3,13.2 H13"
                                       Width="14" Height="14" Stretch="Uniform" Fill="Transparent"
-                                      Stroke="#7C879C" StrokeThickness="1.5" StrokeStartLineCap="Round"
+                                      Stroke="{DynamicResource T_Stroke_7C879C}" StrokeThickness="1.5" StrokeStartLineCap="Round"
                                       StrokeEndLineCap="Round" HorizontalAlignment="Left" VerticalAlignment="Center"/>
-                                <TextBlock Grid.Column="1" Text="导入 / 导出" FontSize="12.5" Foreground="#4E5A70"
+                                <TextBlock Grid.Column="1" Text="{loc:Loc ImportExport}" FontSize="12.5" Foreground="{DynamicResource T_Foreground_4E5A70}"
                                            VerticalAlignment="Center"/>
-                                <Border Grid.Column="2" Background="#F1F4FA" CornerRadius="5" Padding="5,2"
+                                <Border Grid.Column="2" Background="{DynamicResource T_Background_F1F4FA}" CornerRadius="5" Padding="5,2"
                                         VerticalAlignment="Center">
-                                    <TextBlock Text="MD" FontSize="9.5" Foreground="#8C96A9" FontWeight="SemiBold"/>
+                                    <TextBlock Text="MD" FontSize="9.5" Foreground="{DynamicResource T_Foreground_8C96A9}" FontWeight="SemiBold"/>
                                 </Border>
                             </Grid>
                         </Button>
 
                         <Border Grid.Row="4" Margin="14,8,14,14" CornerRadius="12" Padding="14,12"
-                                Background="#F6F8FD" BorderBrush="#E9EEF8" BorderThickness="1">
+                                Background="{DynamicResource T_Background_F6F8FD}" BorderBrush="{DynamicResource T_BorderBrush_E9EEF8}" BorderThickness="1">
                             <StackPanel>
                                 <Grid>
-                                    <TextBlock Text="今日进度" FontSize="11.5" FontWeight="SemiBold" Foreground="#6B7688"/>
+                                    <TextBlock Text="{loc:Loc TodayProgress}" FontSize="11.5" FontWeight="SemiBold" Foreground="{DynamicResource T_Foreground_6B7688}"/>
                                     <TextBlock Text="{Binding TodayProgressText}" FontSize="11.5" FontWeight="Bold"
-                                               Foreground="#4C63E6" HorizontalAlignment="Right"/>
+                                               Foreground="{DynamicResource T_Foreground_4C63E6}" HorizontalAlignment="Right"/>
                                 </Grid>
                                 <ProgressBar Style="{StaticResource SlimProgress}" Margin="0,9,0,0"
                                              Value="{Binding TodayProgressPercent, Mode=OneWay}"/>
-                                <TextBlock Text="保持专注，完成今天的小目标" FontSize="10" Foreground="#A9B1C2" Margin="0,8,0,0"/>
+                                <TextBlock Text="{loc:Loc TodayProgressHint}" FontSize="10" Foreground="{DynamicResource T_Foreground_A9B1C2}" Margin="0,8,0,0"/>
                             </StackPanel>
                         </Border>
                     </Grid>
                 </Border>
 
                 <!-- ============ 中间：任务列表 ============ -->
-                <Border Grid.Column="1" Background="#F7F9FD" BorderBrush="#EDF0F7" BorderThickness="0,0,1,0">
+                <Border Grid.Column="1" Background="{DynamicResource T_Background_F7F9FD}" BorderBrush="{DynamicResource T_BorderBrush_EDF0F7}" BorderThickness="0,0,1,0">
                     <Grid>
                         <Grid.RowDefinitions>
                             <RowDefinition Height="Auto"/>
@@ -500,12 +504,12 @@
                         </Grid.RowDefinitions>
 
                         <StackPanel Grid.Row="0" Margin="24,20,24,0">
-                            <TextBlock x:Name="HeaderTitle" Text="今天" FontSize="24" FontWeight="Bold" Foreground="#1B2232"/>
-                            <TextBlock x:Name="HeaderSub" Text="" FontSize="12.3" Foreground="#8B94A9" Margin="0,4,0,0"/>
+                            <TextBlock x:Name="HeaderTitle" Text="{loc:Loc Today}" FontSize="24" FontWeight="Bold" Foreground="{DynamicResource T_Foreground_1B2232}"/>
+                            <TextBlock x:Name="HeaderSub" Text="" FontSize="12.3" Foreground="{DynamicResource T_Foreground_8B94A9}" Margin="0,4,0,0"/>
                         </StackPanel>
 
-                        <Border Grid.Row="1" Margin="24,16,24,4" Height="48" CornerRadius="12" Background="#FFFFFF"
-                                BorderBrush="#E6EBF4" BorderThickness="1">
+                        <Border Grid.Row="1" Margin="24,16,24,4" Height="48" CornerRadius="12" Background="{DynamicResource T_Background_FFFFFF}"
+                                BorderBrush="{DynamicResource T_BorderBrush_E6EBF4}" BorderThickness="1">
                             <Border.Effect>
                                 <DropShadowEffect BlurRadius="14" ShadowDepth="2" Direction="270" Opacity="0.06" Color="#22304A"/>
                             </Border.Effect>
@@ -516,11 +520,11 @@
                                     <ColumnDefinition Width="Auto"/>
                                 </Grid.ColumnDefinitions>
                                 <Path Data="M8,3 V13 M3,8 H13" Width="15" Height="15" Stretch="Uniform" Fill="Transparent"
-                                      Stroke="#5B7CFA" StrokeThickness="1.8" StrokeStartLineCap="Round" StrokeEndLineCap="Round"
+                                      Stroke="{DynamicResource T_Stroke_5B7CFA}" StrokeThickness="1.8" StrokeStartLineCap="Round" StrokeEndLineCap="Round"
                                       HorizontalAlignment="Left" VerticalAlignment="Center"/>
                                 <Grid Grid.Column="1" Margin="4,0,8,0">
                                     <TextBox x:Name="AddBox" KeyDown="AddBox_KeyDown" FontSize="13.2"/>
-                                    <TextBlock Text="添加任务，按 Enter 快速创建" FontSize="13.2" Foreground="#A9B1C2"
+                                    <TextBlock Text="{loc:Loc AddTaskPlaceholder}" FontSize="13.2" Foreground="{DynamicResource T_Foreground_A9B1C2}"
                                                VerticalAlignment="Center" IsHitTestVisible="False">
                                         <TextBlock.Style>
                                             <Style TargetType="TextBlock">
@@ -534,8 +538,8 @@
                                         </TextBlock.Style>
                                     </TextBlock>
                                 </Grid>
-                                <Border Grid.Column="2" Background="#F3F5FA" CornerRadius="6" Padding="7,3" VerticalAlignment="Center">
-                                    <TextBlock Text="Enter" FontSize="10" Foreground="#9AA3B8"/>
+                                <Border Grid.Column="2" Background="{DynamicResource T_Background_F3F5FA}" CornerRadius="6" Padding="7,3" VerticalAlignment="Center">
+                                    <TextBlock Text="Enter" FontSize="10" Foreground="{DynamicResource T_Foreground_9AA3B8}"/>
                                 </Border>
                             </Grid>
                         </Border>
@@ -546,16 +550,16 @@
                                 <ItemsControl x:Name="ActiveTasksControl" ItemTemplate="{StaticResource TaskCardTemplate}"/>
 
                                 <StackPanel x:Name="EmptyPanel" Visibility="Collapsed" Margin="0,46,0,0">
-                                    <Border Width="78" Height="78" CornerRadius="24" Background="#FFFFFF"
-                                            BorderBrush="#E6EBF4" BorderThickness="1" HorizontalAlignment="Center">
+                                    <Border Width="78" Height="78" CornerRadius="24" Background="{DynamicResource T_Background_FFFFFF}"
+                                            BorderBrush="{DynamicResource T_BorderBrush_E6EBF4}" BorderThickness="1" HorizontalAlignment="Center">
                                         <Path Data="M3,8.5 L6.4,11.9 L13,5" Width="26" Height="26" Stretch="Uniform"
-                                              Fill="Transparent" Stroke="#C3CCDD" StrokeThickness="2"
+                                              Fill="Transparent" Stroke="{DynamicResource T_Stroke_C3CCDD}" StrokeThickness="2"
                                               StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round"/>
                                     </Border>
-                                    <TextBlock x:Name="EmptyTitle" Text="这里还没有任务" FontSize="14.5" FontWeight="SemiBold"
-                                               Foreground="#5A6478" HorizontalAlignment="Center" Margin="0,14,0,0"/>
-                                    <TextBlock x:Name="EmptySub" Text="在上方输入框中添加，或到「计划中」看看" FontSize="12"
-                                               Foreground="#A2AABB" HorizontalAlignment="Center" Margin="0,5,0,0"/>
+                                    <TextBlock x:Name="EmptyTitle" Text="{loc:Loc EmptyNoTasksTitle}" FontSize="14.5" FontWeight="SemiBold"
+                                               Foreground="{DynamicResource T_Foreground_5A6478}" HorizontalAlignment="Center" Margin="0,14,0,0"/>
+                                    <TextBlock x:Name="EmptySub" Text="{loc:Loc EmptyDefaultSub}" FontSize="12"
+                                               Foreground="{DynamicResource T_Foreground_A2AABB}" HorizontalAlignment="Center" Margin="0,5,0,0"/>
                                 </StackPanel>
 
                                 <ToggleButton x:Name="DoneToggle" Style="{StaticResource DoneHeaderToggle}"
@@ -569,7 +573,7 @@
                 </Border>
 
                 <!-- ============ 右侧：任务详情 ============ -->
-                <Grid Grid.Column="2" Background="#FFFFFF">
+                <Grid Grid.Column="2" Background="{DynamicResource T_Background_FFFFFF}">
                     <Grid.RowDefinitions>
                         <RowDefinition Height="Auto"/>
                         <RowDefinition Height="*"/>
@@ -577,11 +581,11 @@
 
                     <!-- 固定顶栏：任务详情 + 右上角删除按钮 -->
                     <Grid x:Name="DetailHeader" Grid.Row="0" Margin="36,18,30,4" Visibility="Collapsed">
-                        <TextBlock Text="任务详情" FontSize="11" FontWeight="SemiBold" Foreground="#9AA3B8"
+                        <TextBlock Text="{loc:Loc TaskDetails}" FontSize="11" FontWeight="SemiBold" Foreground="{DynamicResource T_Foreground_9AA3B8}"
                                    VerticalAlignment="Center"/>
-                        <Button Content="删除任务" Style="{StaticResource DangerTextBtn}" HorizontalAlignment="Right"
+                        <Button Content="{loc:Loc DeleteTask}" Style="{StaticResource DangerTextBtn}" HorizontalAlignment="Right"
                                 VerticalAlignment="Center" Padding="10,4" Click="DeleteTask_Click"
-                                ToolTip="删除当前任务（含其图片）"/>
+                                ToolTip="{loc:Loc TipDeleteTask}"/>
                     </Grid>
 
                     <ScrollViewer x:Name="DetailScroll" Grid.Row="1" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled"
@@ -589,20 +593,20 @@
                         <StackPanel x:Name="DetailRootPanel" Margin="36,0,36,28" AllowDrop="True"
                                     Drop="Detail_Drop" DragOver="Detail_DragOver">
                             <TextBox x:Name="TitleBox" Text="{Binding Title, UpdateSourceTrigger=PropertyChanged}"
-                                     FontSize="22" FontWeight="Bold" Foreground="#1B2232" TextWrapping="Wrap"
+                                     FontSize="22" FontWeight="Bold" Foreground="{DynamicResource T_Foreground_1B2232}" TextWrapping="Wrap"
                                      Margin="0,2,0,0" Background="Transparent"/>
                             <TextBlock Text="{Binding CreatedAt, Converter={StaticResource CreatedText}}"
-                                       FontSize="11.3" Foreground="#A9B1C2" Margin="0,6,0,18"/>
+                                       FontSize="11.3" Foreground="{DynamicResource T_Foreground_A9B1C2}" Margin="0,6,0,18"/>
 
                             <Border Style="{StaticResource SectionCard}">
                                 <StackPanel>
-                                    <TextBlock Text="笔记" Style="{StaticResource SectionLabel}"/>
+                                    <TextBlock Text="{loc:Loc Notes}" Style="{StaticResource SectionLabel}"/>
                                     <Grid Margin="0,6,0,0">
                                         <TextBox x:Name="NotesBox" Text="{Binding Notes, UpdateSourceTrigger=PropertyChanged}"
                                                  AcceptsReturn="True" TextWrapping="Wrap" MinHeight="74" FontSize="13.2"
-                                                 Foreground="#39425A" VerticalContentAlignment="Top"
+                                                 Foreground="{DynamicResource T_Foreground_39425A}" VerticalContentAlignment="Top"
                                                  VerticalScrollBarVisibility="Auto"/>
-                                        <TextBlock Text="添加备注、链接或者补充说明…" FontSize="12.5" Foreground="#A9B1C2"
+                                        <TextBlock Text="{loc:Loc NotesPlaceholder}" FontSize="12.5" Foreground="{DynamicResource T_Foreground_A9B1C2}"
                                                    IsHitTestVisible="False" Margin="0,1,0,0" VerticalAlignment="Top">
                                             <TextBlock.Style>
                                                 <Style TargetType="TextBlock">
@@ -623,19 +627,19 @@
                                 <StackPanel>
                                     <Grid>
                                         <StackPanel Orientation="Horizontal">
-                                            <TextBlock Text="子任务" Style="{StaticResource SectionLabel}"/>
-                                            <Border Background="#EEF2FF" CornerRadius="7" Padding="7,1" Margin="8,0,0,0"
+                                            <TextBlock Text="{loc:Loc SubTasks}" Style="{StaticResource SectionLabel}"/>
+                                            <Border Background="{DynamicResource T_Background_EEF2FF}" CornerRadius="7" Padding="7,1" Margin="8,0,0,0"
                                                     VerticalAlignment="Center"
                                                     Visibility="{Binding HasSubTasks, Converter={StaticResource BoolToVis}}">
                                                 <TextBlock Text="{Binding SubTaskProgressText}" FontSize="10.5"
                                                            VerticalAlignment="Center"
-                                                           Foreground="#4C63E6" FontWeight="SemiBold"/>
+                                                           Foreground="{DynamicResource T_Foreground_4C63E6}" FontWeight="SemiBold"/>
                                             </Border>
                                         </StackPanel>
-                                        <Button Content="从笔记生成" Style="{StaticResource BtnGhostSm}"
+                                        <Button Content="{loc:Loc GenerateFromNotes}" Style="{StaticResource BtnGhostSm}"
                                                 HorizontalAlignment="Right" Padding="8,4"
                                                 Click="ExtractSubTasks_Click"
-                                                ToolTip="把笔记中的编号行、每行内容或分号分隔项转换成子任务"/>
+                                                ToolTip="{loc:Loc TipGenerateFromNotes}"/>
                                     </Grid>
 
                                     <ItemsControl ItemsSource="{Binding SubTasks}" Margin="0,9,0,0">
@@ -662,10 +666,10 @@
                                                             <TextBox.Style>
                                                                 <Style TargetType="TextBox">
                                                                     <Setter Property="FontSize" Value="12.8"/>
-                                                                    <Setter Property="Foreground" Value="#39425A"/>
+                                                                    <Setter Property="Foreground" Value="{DynamicResource T_Foreground_39425A}"/>
                                                                     <Style.Triggers>
                                                                         <DataTrigger Binding="{Binding IsCompleted}" Value="True">
-                                                                            <Setter Property="Foreground" Value="#A5ADBF"/>
+                                                                            <Setter Property="Foreground" Value="{DynamicResource T_Foreground_A5ADBF}"/>
                                                                         </DataTrigger>
                                                                     </Style.Triggers>
                                                                 </Style>
@@ -687,7 +691,7 @@
                                                                                     <TextDecorationCollection>
                                                                                         <TextDecoration Location="Strikethrough">
                                                                                             <TextDecoration.Pen>
-                                                                                                <Pen Brush="#A5ADBF" Thickness="1"/>
+                                                                                                <Pen Brush="{DynamicResource T_Brush_A5ADBF}" Thickness="1"/>
                                                                                             </TextDecoration.Pen>
                                                                                         </TextDecoration>
                                                                                     </TextDecorationCollection>
@@ -702,7 +706,7 @@
 
                                                     <Button x:Name="SubPriorityBtn" Grid.Column="2" Style="{StaticResource SubPriorityBtn}"
                                                             Margin="0,0,0,0" Tag="{Binding}" Click="SubTaskPriority_Click"
-                                                            ToolTip="设置子任务优先级">
+                                                            ToolTip="{loc:Loc TipSubTaskPriority}">
                                                         <Path Data="M3,1.5 V14.5 M3,2 H12 L9.6,5.4 L12,8.8 H3"
                                                               Width="11" Height="11" Stretch="Uniform" Fill="Transparent"
                                                               Stroke="{Binding Priority, Converter={StaticResource PriorityFg}}"
@@ -711,7 +715,7 @@
 
                                                     <Button x:Name="DelSubBtn" Grid.Column="3" Style="{StaticResource SubDelBtn}"
                                                             Margin="2,0,0,0" Opacity="0.55" Tag="{Binding}"
-                                                            Click="SubTaskDelete_Click" ToolTip="删除子任务"/>
+                                                            Click="SubTaskDelete_Click" ToolTip="{loc:Loc TipDeleteSubTask}"/>
                                                 </Grid>
                                                 <DataTemplate.Triggers>
                                                     <DataTrigger Binding="{Binding Priority}" Value="0">
@@ -734,13 +738,13 @@
                                             <ColumnDefinition Width="*"/>
                                             <ColumnDefinition Width="Auto"/>
                                         </Grid.ColumnDefinitions>
-                                        <Border Background="#F8FAFE" BorderBrush="#E3E8F2" BorderThickness="1"
+                                        <Border Background="{DynamicResource T_Background_F8FAFE}" BorderBrush="{DynamicResource T_BorderBrush_E3E8F2}" BorderThickness="1"
                                                 CornerRadius="8" Height="34">
                                             <Grid>
                                                 <TextBox x:Name="SubTaskInput" Height="32" Padding="10,0" FontSize="12.2"
                                                          Background="Transparent" BorderThickness="0"
                                                          VerticalContentAlignment="Center" KeyDown="SubTaskInput_KeyDown"/>
-                                                <TextBlock Text="添加子任务，按 Enter 保存" FontSize="11.8" Foreground="#A9B1C2"
+                                                <TextBlock Text="{loc:Loc AddSubTaskPlaceholder}" FontSize="11.8" Foreground="{DynamicResource T_Foreground_A9B1C2}"
                                                            IsHitTestVisible="False" Margin="11,0,0,0" VerticalAlignment="Center">
                                                 <TextBlock.Style>
                                                     <Style TargetType="TextBlock">
@@ -755,25 +759,25 @@
                                                 </TextBlock>
                                             </Grid>
                                         </Border>
-                                        <Button Grid.Column="1" Content="添加" Style="{StaticResource BtnPrimary}"
+                                        <Button Grid.Column="1" Content="{loc:Loc Add}" Style="{StaticResource BtnPrimary}"
                                                 Height="32" Padding="14,0" FontSize="11.5" Margin="8,0,0,0"
                                                 Click="AddSubTask_Click"/>
                                     </Grid>
-                                    <TextBlock Text="子任务可以单独勾选；全部完成后会提示是否同步完成主任务。"
-                                               FontSize="10.5" Foreground="#A9B1C2" Margin="0,8,0,0" TextWrapping="Wrap"/>
+                                    <TextBlock Text="{loc:Loc SubTasksHint}"
+                                               FontSize="10.5" Foreground="{DynamicResource T_Foreground_A9B1C2}" Margin="0,8,0,0" TextWrapping="Wrap"/>
                                 </StackPanel>
                             </Border>
 
                             <Border Style="{StaticResource SectionCard}">
                                 <StackPanel>
-                                    <TextBlock Text="提醒我" Style="{StaticResource SectionLabel}"/>
+                                    <TextBlock Text="{loc:Loc RemindMe}" Style="{StaticResource SectionLabel}"/>
                                     <Grid Margin="0,9,0,0">
                                         <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
                                             <Path Data="M2.4,3.4 H13.6 A1.3,1.3 0 0 1 14.9,4.7 V13.6 A1.3,1.3 0 0 1 13.6,14.9 H2.4 A1.3,1.3 0 0 1 1.1,13.6 V4.7 A1.3,1.3 0 0 1 2.4,3.4 Z M1.1,7 H14.9 M4.6,1.6 V4.4 M11.4,1.6 V4.4"
                                                   Width="15" Height="15" Stretch="Uniform" Fill="Transparent"
-                                                  Stroke="#5B7CFA" StrokeThickness="1.4" StrokeLineJoin="Round"
+                                                  Stroke="{DynamicResource T_Stroke_5B7CFA}" StrokeThickness="1.4" StrokeLineJoin="Round"
                                                   VerticalAlignment="Center"/>
-                                            <TextBlock FontSize="14.2" FontWeight="SemiBold" Foreground="#1B2232"
+                                            <TextBlock FontSize="14.2" FontWeight="SemiBold" Foreground="{DynamicResource T_Foreground_1B2232}"
                                                        Margin="8,0,0,0" VerticalAlignment="Center">
                                                 <TextBlock.Text>
                                                     <MultiBinding Converter="{StaticResource DueFullText}">
@@ -783,48 +787,48 @@
                                                 </TextBlock.Text>
                                             </TextBlock>
                                         </StackPanel>
-                                        <Button x:Name="PickDateBtn" Content="选择日期" Style="{StaticResource BtnGhostSm}"
+                                        <Button x:Name="PickDateBtn" Content="{loc:Loc PickDate}" Style="{StaticResource BtnGhostSm}"
                                                 HorizontalAlignment="Right" Click="PickDate_Click" Padding="10,5"/>
                                     </Grid>
                                     <WrapPanel Margin="0,11,0,0">
-                                        <Button Content="今天" Tag="0" Style="{StaticResource SoftChipButton}" Click="QuickDate_Click"/>
-                                        <Button Content="明天" Tag="1" Style="{StaticResource SoftChipButton}" Click="QuickDate_Click"/>
-                                        <Button Content="下周" Tag="7" Style="{StaticResource SoftChipButton}" Click="QuickDate_Click"/>
-                                        <Button Content="清除日期" Tag="-1" Style="{StaticResource SoftChipButton}" Click="QuickDate_Click"/>
+                                        <Button Content="{loc:Loc Today}" Tag="0" Style="{StaticResource SoftChipButton}" Click="QuickDate_Click"/>
+                                        <Button Content="{loc:Loc Tomorrow}" Tag="1" Style="{StaticResource SoftChipButton}" Click="QuickDate_Click"/>
+                                        <Button Content="{loc:Loc NextWeek}" Tag="7" Style="{StaticResource SoftChipButton}" Click="QuickDate_Click"/>
+                                        <Button Content="{loc:Loc ClearDate}" Tag="-1" Style="{StaticResource SoftChipButton}" Click="QuickDate_Click"/>
                                     </WrapPanel>
                                 </StackPanel>
                             </Border>
 
                             <Border Style="{StaticResource SectionCard}">
                                 <StackPanel>
-                                    <TextBlock Text="优先级" Style="{StaticResource SectionLabel}"/>
+                                    <TextBlock Text="{loc:Loc Priority}" Style="{StaticResource SectionLabel}"/>
                                     <UniformGrid Columns="4" Margin="0,9,0,0">
                                         <RadioButton x:Name="Pri0" Tag="0" GroupName="Priority"
                                                      Style="{StaticResource PrioritySegBtn}" Margin="0,0,6,0" Checked="Priority_Checked">
                                             <StackPanel Orientation="Horizontal">
-                                                <Ellipse Width="7" Height="7" Fill="#A5ADBF" Margin="0,0,5,0" VerticalAlignment="Center"/>
-                                                <TextBlock Text="无" VerticalAlignment="Center"/>
+                                                <Ellipse Width="7" Height="7" Fill="{DynamicResource T_Fill_A5ADBF}" Margin="0,0,5,0" VerticalAlignment="Center"/>
+                                                <TextBlock Text="{loc:Loc PriorityNone}" VerticalAlignment="Center"/>
                                             </StackPanel>
                                         </RadioButton>
                                         <RadioButton x:Name="Pri1" Tag="1" GroupName="Priority"
                                                      Style="{StaticResource PrioritySegBtn}" Margin="0,0,6,0" Checked="Priority_Checked">
                                             <StackPanel Orientation="Horizontal">
-                                                <Ellipse Width="7" Height="7" Fill="#3B82F6" Margin="0,0,5,0" VerticalAlignment="Center"/>
-                                                <TextBlock Text="低" VerticalAlignment="Center"/>
+                                                <Ellipse Width="7" Height="7" Fill="{DynamicResource T_Fill_3B82F6}" Margin="0,0,5,0" VerticalAlignment="Center"/>
+                                                <TextBlock Text="{loc:Loc PriorityLow}" VerticalAlignment="Center"/>
                                             </StackPanel>
                                         </RadioButton>
                                         <RadioButton x:Name="Pri2" Tag="2" GroupName="Priority"
                                                      Style="{StaticResource PrioritySegBtn}" Margin="0,0,6,0" Checked="Priority_Checked">
                                             <StackPanel Orientation="Horizontal">
-                                                <Ellipse Width="7" Height="7" Fill="#E8890C" Margin="0,0,5,0" VerticalAlignment="Center"/>
-                                                <TextBlock Text="中" VerticalAlignment="Center"/>
+                                                <Ellipse Width="7" Height="7" Fill="{DynamicResource T_Fill_E8890C}" Margin="0,0,5,0" VerticalAlignment="Center"/>
+                                                <TextBlock Text="{loc:Loc PriorityMedium}" VerticalAlignment="Center"/>
                                             </StackPanel>
                                         </RadioButton>
                                         <RadioButton x:Name="Pri3" Tag="3" GroupName="Priority"
                                                      Style="{StaticResource PrioritySegBtn}" Checked="Priority_Checked">
                                             <StackPanel Orientation="Horizontal">
-                                                <Ellipse Width="7" Height="7" Fill="#E5484D" Margin="0,0,5,0" VerticalAlignment="Center"/>
-                                                <TextBlock Text="高" VerticalAlignment="Center"/>
+                                                <Ellipse Width="7" Height="7" Fill="{DynamicResource T_Fill_E5484D}" Margin="0,0,5,0" VerticalAlignment="Center"/>
+                                                <TextBlock Text="{loc:Loc PriorityHigh}" VerticalAlignment="Center"/>
                                             </StackPanel>
                                         </RadioButton>
                                     </UniformGrid>
@@ -833,14 +837,14 @@
 
                             <Border Style="{StaticResource SectionCard}">
                                 <StackPanel>
-                                    <TextBlock Text="所属清单" Style="{StaticResource SectionLabel}"/>
+                                    <TextBlock Text="{loc:Loc ListLabel}" Style="{StaticResource SectionLabel}"/>
                                     <Button x:Name="ListPickerBtn" Style="{StaticResource BtnGhost}" HorizontalAlignment="Left"
                                             Margin="0,9,0,0" Click="ListPicker_Click">
                                         <StackPanel Orientation="Horizontal">
                                             <Ellipse Width="9" Height="9" Fill="{Binding ListColor}" VerticalAlignment="Center"/>
                                             <TextBlock Text="{Binding ListName}" FontSize="12.5" Margin="8,0,0,0" VerticalAlignment="Center"/>
                                             <Path Data="M3,5 L6,8 L9,5" Width="9" Height="9" Stretch="Uniform" Fill="Transparent"
-                                                  Stroke="#98A2B5" StrokeThickness="1.5" StrokeStartLineCap="Round"
+                                                  Stroke="{DynamicResource T_Stroke_98A2B5}" StrokeThickness="1.5" StrokeStartLineCap="Round"
                                                   StrokeEndLineCap="Round" Margin="9,0,0,0" VerticalAlignment="Center"/>
                                         </StackPanel>
                                     </Button>
@@ -850,27 +854,27 @@
                             <Border x:Name="ImageSection"
                                     Focusable="True" Cursor="Hand"
                                     PreviewMouseLeftButtonDown="ImageSection_MouseDown"
-                                    AutomationProperties.Name="图片附件"
-                                    AutomationProperties.HelpText="点击后按 Ctrl+V 粘贴剪贴板图片"
-                                    ToolTip="点击图片区域后按 Ctrl+V 粘贴剪贴板图片">
+                                    AutomationProperties.Name="{loc:Loc ImagesSection}"
+                                    AutomationProperties.HelpText="{loc:Loc ImagesPasteTip}"
+                                    ToolTip="{loc:Loc ImagesPasteTip}">
                                 <Border.Style>
                                     <Style TargetType="Border" BasedOn="{StaticResource SectionCard}">
                                         <Style.Triggers>
                                             <Trigger Property="IsKeyboardFocusWithin" Value="True">
-                                                <Setter Property="Background" Value="#F5F8FF"/>
-                                                <Setter Property="BorderBrush" Value="#C7D2FE"/>
+                                                <Setter Property="Background" Value="{DynamicResource T_Background_F5F8FF}"/>
+                                                <Setter Property="BorderBrush" Value="{DynamicResource T_BorderBrush_C7D2FE}"/>
                                             </Trigger>
                                         </Style.Triggers>
                                     </Style>
                                 </Border.Style>
                                 <StackPanel>
                                     <Grid>
-                                        <TextBlock Text="图片附件" Style="{StaticResource SectionLabel}"/>
+                                        <TextBlock Text="{loc:Loc ImagesSection}" Style="{StaticResource SectionLabel}"/>
                                         <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
-                                            <Button x:Name="PasteImageBtn" Content="粘贴图片" Style="{StaticResource BtnGhostSm}"
+                                            <Button x:Name="PasteImageBtn" Content="{loc:Loc PasteImage}" Style="{StaticResource BtnGhostSm}"
                                                     Padding="10,4" Margin="0,0,8,0" Click="PasteImage_Click"
-                                                    ToolTip="从剪贴板粘贴图片（Ctrl+V）"/>
-                                            <Button Content="添加图片" Style="{StaticResource BtnGhostSm}"
+                                                    ToolTip="{loc:Loc TipPasteImage}"/>
+                                            <Button Content="{loc:Loc AddImage}" Style="{StaticResource BtnGhostSm}"
                                                     Padding="10,4" Click="AddImage_Click"/>
                                         </StackPanel>
                                     </Grid>
@@ -883,14 +887,14 @@
                                         <ItemsControl.ItemTemplate>
                                             <DataTemplate>
                                                 <Border Width="102" Height="102" CornerRadius="10" Margin="0,0,10,10"
-                                                        ClipToBounds="True" Background="#EDF1F7" Cursor="Hand"
+                                                        ClipToBounds="True" Background="{DynamicResource T_Background_EDF1F7}" Cursor="Hand"
                                                         MouseLeftButtonDown="ImageTile_MouseDown" x:Name="Tile">
                                                     <Grid>
                                                         <Image Source="{Binding Converter={StaticResource ImgThumb}, ConverterParameter=320}"
                                                                Stretch="UniformToFill"/>
                                                         <Button x:Name="DelBtn" Style="{StaticResource DelImgBtn}" HorizontalAlignment="Right"
                                                                 VerticalAlignment="Top" Margin="0,4,4,0" Tag="{Binding}" Visibility="Collapsed"
-                                                                Click="ImageDelete_Click" ToolTip="移除图片"/>
+                                                                Click="ImageDelete_Click" ToolTip="{loc:Loc RemoveImage}"/>
                                                     </Grid>
                                                 </Border>
                                                 <DataTemplate.Triggers>
@@ -904,33 +908,33 @@
                                     <Button Style="{StaticResource DashedTile}" Click="AddImage_Click" HorizontalAlignment="Left">
                                         <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center">
                                             <Path Data="M8,3 V13 M3,8 H13" Width="17" Height="17" Stretch="Uniform" Fill="Transparent"
-                                                  Stroke="#8FA6F5" StrokeThickness="1.8" StrokeStartLineCap="Round"
+                                                  Stroke="{DynamicResource T_Stroke_8FA6F5}" StrokeThickness="1.8" StrokeStartLineCap="Round"
                                                   StrokeEndLineCap="Round" HorizontalAlignment="Center"/>
-                                            <TextBlock Text="添加图片" FontSize="11.5" Foreground="#8B94A9"
+                                            <TextBlock Text="{loc:Loc AddImage}" FontSize="11.5" Foreground="{DynamicResource T_Foreground_8B94A9}"
                                                        HorizontalAlignment="Center" Margin="0,7,0,0"/>
                                         </StackPanel>
                                     </Button>
-                                    <TextBlock Text="支持 JPG / PNG / BMP / GIF / TIFF；点击图片区域后按 Ctrl+V 直接粘贴，也支持拖拽或上传"
-                                               FontSize="10.3" Foreground="#A9B1C2" Margin="0,2,0,0" TextWrapping="Wrap"/>
+                                    <TextBlock Text="{loc:Loc ImagesHint}"
+                                               FontSize="10.3" Foreground="{DynamicResource T_Foreground_A9B1C2}" Margin="0,2,0,0" TextWrapping="Wrap"/>
                                 </StackPanel>
                             </Border>
 
-                            <TextBlock Text="数据仅保存在本机，修改会自动保存" FontSize="10.5" Foreground="#A9B1C2"
+                            <TextBlock Text="{loc:Loc LocalOnlyHint}" FontSize="10.5" Foreground="{DynamicResource T_Foreground_A9B1C2}"
                                        Margin="0,6,0,0"/>
                         </StackPanel>
                     </ScrollViewer>
 
                     <StackPanel x:Name="DetailEmpty" Grid.Row="0" Grid.RowSpan="2" HorizontalAlignment="Center" VerticalAlignment="Center">
-                        <Border Width="92" Height="92" CornerRadius="28" Background="{StaticResource AccentSoftBrush}"
+                        <Border Width="92" Height="92" CornerRadius="28" Background="{DynamicResource AccentSoftBrush}"
                                 HorizontalAlignment="Center">
                             <Path Data="M6,16 L12.5,22 L23,9" Width="38" Height="38" Stretch="Uniform" Fill="Transparent"
-                                  Stroke="#5B7CFA" StrokeThickness="2.2" StrokeStartLineCap="Round"
+                                  Stroke="{DynamicResource T_Stroke_5B7CFA}" StrokeThickness="2.2" StrokeStartLineCap="Round"
                                   StrokeEndLineCap="Round" StrokeLineJoin="Round"
                                   HorizontalAlignment="Center" VerticalAlignment="Center"/>
                         </Border>
-                        <TextBlock Text="选择一个任务" FontSize="17" FontWeight="SemiBold" Foreground="#3A4358"
+                        <TextBlock Text="{loc:Loc SelectTaskTitle}" FontSize="17" FontWeight="SemiBold" Foreground="{DynamicResource T_Foreground_3A4358}"
                                    HorizontalAlignment="Center" Margin="0,20,0,0"/>
-                        <TextBlock Text="点击左侧任务卡片，查看详情、设置提醒和添加图片" FontSize="12" Foreground="#A2AABB"
+                        <TextBlock Text="{loc:Loc SelectTaskSub}" FontSize="12" Foreground="{DynamicResource T_Foreground_A2AABB}"
                                    HorizontalAlignment="Center" Margin="0,6,0,0"/>
                     </StackPanel>
                 </Grid>
@@ -938,13 +942,13 @@
 
             <!-- ==================== 轻提示 Toast ==================== -->
             <Border x:Name="ToastHost" Grid.Row="0" Grid.RowSpan="2" VerticalAlignment="Bottom" HorizontalAlignment="Center"
-                    Margin="0,0,0,30" Background="#E61E2433" CornerRadius="10" Padding="14,9" Opacity="0"
+                    Margin="0,0,0,30" Background="{DynamicResource T_Background_E61E2433}" CornerRadius="10" Padding="14,9" Opacity="0"
                     Visibility="Collapsed" IsHitTestVisible="False" Panel.ZIndex="60">
                 <StackPanel Orientation="Horizontal">
                     <Path x:Name="ToastIcon" Data="M2,7 L5.5,10.5 L12,3.5" Width="13" Height="13" Stretch="Uniform" Fill="Transparent"
-                          Stroke="#6EE7B7" StrokeThickness="1.8" StrokeStartLineCap="Round" StrokeEndLineCap="Round"
+                          Stroke="{DynamicResource T_Stroke_6EE7B7}" StrokeThickness="1.8" StrokeStartLineCap="Round" StrokeEndLineCap="Round"
                           VerticalAlignment="Center"/>
-                    <TextBlock x:Name="ToastText" Text="" Foreground="#F4F7FC" FontSize="12" Margin="7,0,0,0"
+                    <TextBlock x:Name="ToastText" Text="" Foreground="{DynamicResource T_Foreground_F4F7FC}" FontSize="12" Margin="7,0,0,0"
                                VerticalAlignment="Center"/>
                 </StackPanel>
             </Border>
@@ -952,7 +956,7 @@
             <!-- ==================== 自绘菜单（清单右键 / 所属清单选择 / 导入导出） ==================== -->
             <Popup x:Name="DataPopup" StaysOpen="False" AllowsTransparency="True" PopupAnimation="Fade"
                    Placement="Top">
-                <Border Background="#FFFFFF" CornerRadius="11" Padding="5" BorderBrush="#E6EBF4" BorderThickness="1"
+                <Border Background="{DynamicResource T_Background_FFFFFF}" CornerRadius="11" Padding="5" BorderBrush="{DynamicResource T_BorderBrush_E6EBF4}" BorderThickness="1"
                         Margin="0,4,14,14" MinWidth="218">
                     <Border.Effect>
                         <DropShadowEffect BlurRadius="20" ShadowDepth="5" Direction="270" Opacity="0.18" Color="#1B2A47"/>
@@ -963,7 +967,7 @@
 
             <Popup x:Name="ListContextPopup" StaysOpen="False" AllowsTransparency="True" PopupAnimation="Fade"
                    Placement="MousePoint">
-                <Border Background="#FFFFFF" CornerRadius="11" Padding="5" BorderBrush="#E6EBF4" BorderThickness="1"
+                <Border Background="{DynamicResource T_Background_FFFFFF}" CornerRadius="11" Padding="5" BorderBrush="{DynamicResource T_BorderBrush_E6EBF4}" BorderThickness="1"
                         Margin="0,0,14,14" MinWidth="182">
                     <Border.Effect>
                         <DropShadowEffect BlurRadius="20" ShadowDepth="5" Direction="270" Opacity="0.18" Color="#1B2A47"/>
@@ -974,7 +978,7 @@
 
             <Popup x:Name="ListPickerPopup" StaysOpen="False" AllowsTransparency="True" PopupAnimation="Fade"
                    Placement="Bottom">
-                <Border Background="#FFFFFF" CornerRadius="11" Padding="5" BorderBrush="#E6EBF4" BorderThickness="1"
+                <Border Background="{DynamicResource T_Background_FFFFFF}" CornerRadius="11" Padding="5" BorderBrush="{DynamicResource T_BorderBrush_E6EBF4}" BorderThickness="1"
                         Margin="0,4,14,14" MinWidth="204">
                     <Border.Effect>
                         <DropShadowEffect BlurRadius="20" ShadowDepth="5" Direction="270" Opacity="0.18" Color="#1B2A47"/>
@@ -986,46 +990,46 @@
             <!-- ==================== 卡片快捷编辑弹层 ==================== -->
             <Popup x:Name="CalendarPopup" Placement="Bottom" StaysOpen="False" AllowsTransparency="True"
                    PopupAnimation="Fade">
-                <Border Background="#FFFFFF" CornerRadius="12" Padding="12,10,12,12" BorderBrush="#E4E9F3"
+                <Border Background="{DynamicResource T_Background_FFFFFF}" CornerRadius="12" Padding="12,10,12,12" BorderBrush="{DynamicResource T_BorderBrush_E4E9F3}"
                         BorderThickness="1" Margin="0,4,10,10" Width="296">
                     <Border.Effect>
                         <DropShadowEffect BlurRadius="24" ShadowDepth="6" Direction="270" Opacity="0.18" Color="#22304A"/>
                     </Border.Effect>
                     <StackPanel>
                         <Grid Margin="0,0,0,6">
-                            <TextBlock x:Name="CalTitle" Text="2026年12月" FontSize="13.5" FontWeight="Bold"
-                                       Foreground="#1B2232" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                            <TextBlock x:Name="CalTitle" Text="" FontSize="13.5" FontWeight="Bold"
+                                       Foreground="{DynamicResource T_Foreground_1B2232}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
                             <Button x:Name="CalPrev" Style="{StaticResource CalNavBtn}" HorizontalAlignment="Left"
-                                    Click="CalPrev_Click" ToolTip="上个月">
+                                    Click="CalPrev_Click" ToolTip="{loc:Loc PrevMonth}">
                                 <Path Data="M9,2 L3,8 L9,14" Width="13" Height="13" Stretch="Uniform"
-                                      Fill="Transparent" Stroke="#5A6477" StrokeThickness="1.7"
+                                      Fill="Transparent" Stroke="{DynamicResource T_Stroke_5A6477}" StrokeThickness="1.7"
                                       StrokeStartLineCap="Round" StrokeEndLineCap="Round"/>
                             </Button>
                             <Button x:Name="CalNext" Style="{StaticResource CalNavBtn}" HorizontalAlignment="Right"
-                                    Click="CalNext_Click" ToolTip="下个月">
+                                    Click="CalNext_Click" ToolTip="{loc:Loc NextMonth}">
                                 <Path Data="M3,2 L9,8 L3,14" Width="13" Height="13" Stretch="Uniform"
-                                      Fill="Transparent" Stroke="#5A6477" StrokeThickness="1.7"
+                                      Fill="Transparent" Stroke="{DynamicResource T_Stroke_5A6477}" StrokeThickness="1.7"
                                       StrokeStartLineCap="Round" StrokeEndLineCap="Round"/>
                             </Button>
                         </Grid>
                         <UniformGrid Columns="7" Margin="0,2,0,2">
-                            <TextBlock Text="一" Style="{StaticResource CalWeekLabel}"/>
-                            <TextBlock Text="二" Style="{StaticResource CalWeekLabel}"/>
-                            <TextBlock Text="三" Style="{StaticResource CalWeekLabel}"/>
-                            <TextBlock Text="四" Style="{StaticResource CalWeekLabel}"/>
-                            <TextBlock Text="五" Style="{StaticResource CalWeekLabel}"/>
-                            <TextBlock Text="六" Style="{StaticResource CalWeekLabel}"/>
-                            <TextBlock Text="日" Style="{StaticResource CalWeekLabel}"/>
+                            <TextBlock Text="{loc:Loc WeekdayMon}" Style="{StaticResource CalWeekLabel}"/>
+                            <TextBlock Text="{loc:Loc WeekdayTue}" Style="{StaticResource CalWeekLabel}"/>
+                            <TextBlock Text="{loc:Loc WeekdayWed}" Style="{StaticResource CalWeekLabel}"/>
+                            <TextBlock Text="{loc:Loc WeekdayThu}" Style="{StaticResource CalWeekLabel}"/>
+                            <TextBlock Text="{loc:Loc WeekdayFri}" Style="{StaticResource CalWeekLabel}"/>
+                            <TextBlock Text="{loc:Loc WeekdaySat}" Style="{StaticResource CalWeekLabel}"/>
+                            <TextBlock Text="{loc:Loc WeekdaySun}" Style="{StaticResource CalWeekLabel}"/>
                         </UniformGrid>
                         <UniformGrid x:Name="CalDays" Columns="7" Rows="6" Margin="0,2,0,0"/>
                         <WrapPanel Margin="0,8,0,0">
-                            <Button Content="今天" Tag="0" Style="{StaticResource SoftChipButton}"
+                            <Button Content="{loc:Loc Today}" Tag="0" Style="{StaticResource SoftChipButton}"
                                     Padding="8,4" Click="CalendarQuickDate_Click"/>
-                            <Button Content="明天" Tag="1" Style="{StaticResource SoftChipButton}"
+                            <Button Content="{loc:Loc Tomorrow}" Tag="1" Style="{StaticResource SoftChipButton}"
                                     Padding="8,4" Click="CalendarQuickDate_Click"/>
-                            <Button Content="下周" Tag="7" Style="{StaticResource SoftChipButton}"
+                            <Button Content="{loc:Loc NextWeek}" Tag="7" Style="{StaticResource SoftChipButton}"
                                     Padding="8,4" Click="CalendarQuickDate_Click"/>
-                            <Button Content="清除日期" Tag="-1" Style="{StaticResource SoftChipButton}"
+                            <Button Content="{loc:Loc ClearDate}" Tag="-1" Style="{StaticResource SoftChipButton}"
                                     Padding="8,4" Click="CalendarQuickDate_Click"/>
                         </WrapPanel>
                     </StackPanel>
@@ -1034,7 +1038,7 @@
 
             <Popup x:Name="PriorityPickerPopup" Placement="Bottom" StaysOpen="False" AllowsTransparency="True"
                    PopupAnimation="Fade">
-                <Border Background="#FFFFFF" CornerRadius="11" Padding="5" BorderBrush="#E6EBF4" BorderThickness="1"
+                <Border Background="{DynamicResource T_Background_FFFFFF}" CornerRadius="11" Padding="5" BorderBrush="{DynamicResource T_BorderBrush_E6EBF4}" BorderThickness="1"
                         Margin="0,4,14,14" MinWidth="164" Width="164">
                     <Border.Effect>
                         <DropShadowEffect BlurRadius="20" ShadowDepth="5" Direction="270" Opacity="0.18" Color="#1B2A47"/>
@@ -1044,40 +1048,42 @@
             </Popup>
 
             <!-- ==================== 图片预览层 ==================== -->
-            <Grid x:Name="PreviewLayer" Grid.Row="0" Grid.RowSpan="2" Background="#E00B1220" Visibility="Collapsed"
+            <Grid x:Name="PreviewLayer" Grid.Row="0" Grid.RowSpan="2" Background="{DynamicResource T_Background_E00B1220}" Visibility="Collapsed"
                   MouseLeftButtonDown="PreviewLayer_MouseDown">
                 <Image x:Name="PreviewImage" Margin="100,82" Stretch="Uniform"/>
 
                 <Button x:Name="PrevButton" Style="{StaticResource PreviewNavBtn}" HorizontalAlignment="Left"
                         VerticalAlignment="Center" Margin="26,0,0,0" Click="PreviewPrev_Click" Visibility="Collapsed"
-                        ToolTip="上一张（←）">
+                        ToolTip="{loc:Loc TipPrevImage}">
                     <Path Data="M9,2 L3,8 L9,14" Width="17" Height="17" Stretch="Uniform" Fill="Transparent"
-                          Stroke="#F2F5FB" StrokeThickness="2" StrokeStartLineCap="Round" StrokeEndLineCap="Round"/>
+                          Stroke="{DynamicResource T_Stroke_F2F5FB}" StrokeThickness="2" StrokeStartLineCap="Round" StrokeEndLineCap="Round"/>
                 </Button>
                 <Button x:Name="NextButton" Style="{StaticResource PreviewNavBtn}" HorizontalAlignment="Right"
                         VerticalAlignment="Center" Margin="0,0,26,0" Click="PreviewNext_Click" Visibility="Collapsed"
-                        ToolTip="下一张（→）">
+                        ToolTip="{loc:Loc TipNextImage}">
                     <Path Data="M3,2 L9,8 L3,14" Width="17" Height="17" Stretch="Uniform" Fill="Transparent"
-                          Stroke="#F2F5FB" StrokeThickness="2" StrokeStartLineCap="Round" StrokeEndLineCap="Round"/>
+                          Stroke="{DynamicResource T_Stroke_F2F5FB}" StrokeThickness="2" StrokeStartLineCap="Round" StrokeEndLineCap="Round"/>
                 </Button>
 
                 <Button Style="{StaticResource PreviewCloseBtn}" Width="36" Height="36" HorizontalAlignment="Right"
                         VerticalAlignment="Top" Margin="18" Click="PreviewClose_Click"
-                        ToolTip="关闭预览（Esc）" AutomationProperties.Name="关闭预览"/>
+                        ToolTip="{loc:Loc TipClosePreview}" AutomationProperties.Name="{loc:Loc ClosePreview}"/>
 
                 <Border x:Name="PreviewPill" VerticalAlignment="Bottom" HorizontalAlignment="Center" Margin="0,0,0,26"
-                        Background="#33FFFFFF" CornerRadius="8" Padding="12,6">
+                        Background="{DynamicResource T_Background_33FFFFFF}" CornerRadius="8" Padding="12,6">
                     <StackPanel Orientation="Horizontal">
-                        <TextBlock x:Name="PreviewCounter" Text="" FontSize="11.5" Foreground="#F2F6FF"
+                        <TextBlock x:Name="PreviewCounter" Text="" FontSize="11.5" Foreground="{DynamicResource T_Foreground_F2F6FF}"
                                    FontWeight="SemiBold" VerticalAlignment="Center"/>
-                        <TextBlock x:Name="PreviewHint" Text="点击空白处或按 Esc 关闭" FontSize="11.5"
-                                   Foreground="#C9D4E8" Margin="8,0,0,0" VerticalAlignment="Center"/>
+                        <TextBlock x:Name="PreviewHint" Text="{loc:Loc PreviewHintSingle}" FontSize="11.5"
+                                   Foreground="{DynamicResource T_Foreground_C9D4E8}" Margin="8,0,0,0" VerticalAlignment="Center"/>
                     </StackPanel>
                 </Border>
             </Grid>
         </Grid>
     </Border>
+    </Grid>
 </Window>
+
 
 
 

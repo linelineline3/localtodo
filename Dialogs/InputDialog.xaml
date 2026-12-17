@@ -1,24 +1,25 @@
 <Window x:Class="TodoApp.Dialogs.InputDialog"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:loc="clr-namespace:TodoApp.Services"
         Title="Todo" Width="400" SizeToContent="Height" WindowStartupLocation="CenterOwner"
         WindowStyle="None" AllowsTransparency="True" Background="Transparent" ResizeMode="NoResize"
         ShowInTaskbar="False" FontFamily="Microsoft YaHei UI" UseLayoutRounding="True"
         TextOptions.TextFormattingMode="Display" KeyDown="Window_KeyDown">
-    <Border x:Name="Root" Margin="16,14" CornerRadius="14" Background="#FFFFFF" BorderBrush="#E6EAF2"
+    <Border x:Name="Root" Margin="16,14" CornerRadius="14" Background="{DynamicResource DialogSurfaceBrush}" BorderBrush="{DynamicResource T_BorderBrush_E6EAF2}"
             BorderThickness="1" MouseLeftButtonDown="Root_MouseDown">
         <Border.Effect>
             <DropShadowEffect BlurRadius="26" ShadowDepth="6" Direction="270" Opacity="0.2" Color="#1B2A47"/>
         </Border.Effect>
         <StackPanel Margin="22,20,22,18">
-            <TextBlock x:Name="TitleText" Text="标题" FontSize="16" FontWeight="Bold" Foreground="#1B2232"/>
-            <TextBlock x:Name="SubText" Text="说明" FontSize="11.5" Foreground="#8B94A9" Margin="0,5,0,0" TextWrapping="Wrap"/>
-            <Border Background="#F5F7FB" CornerRadius="9" BorderBrush="#E4E9F3" BorderThickness="1"
+            <TextBlock x:Name="TitleText" Text="{loc:Loc InputTitle}" FontSize="16" FontWeight="Bold" Foreground="{DynamicResource T_Foreground_1B2232}"/>
+            <TextBlock x:Name="SubText" Text="{loc:Loc InputSubtitle}" FontSize="11.5" Foreground="{DynamicResource T_Foreground_8B94A9}" Margin="0,5,0,0" TextWrapping="Wrap"/>
+            <Border Background="{DynamicResource T_Background_F5F7FB}" CornerRadius="9" BorderBrush="{DynamicResource T_BorderBrush_E4E9F3}" BorderThickness="1"
                     Margin="0,14,0,0" Padding="12,0" Height="40">
                 <Grid>
                     <TextBox x:Name="InputBox" Height="38" FontSize="13.3" Background="Transparent"
                              BorderThickness="0" VerticalContentAlignment="Center"/>
-                    <TextBlock x:Name="Placeholder" Text="请输入名称" Foreground="#A9B1C2" FontSize="12.5"
+                    <TextBlock x:Name="Placeholder" Text="{loc:Loc InputPlaceholder}" Foreground="{DynamicResource T_Foreground_A9B1C2}" FontSize="12.5"
                                VerticalAlignment="Center" IsHitTestVisible="False">
                         <TextBlock.Style>
                             <Style TargetType="TextBlock">
@@ -34,8 +35,8 @@
                 </Grid>
             </Border>
             <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,16,0,0">
-                <Button Content="取消" Style="{StaticResource BtnGhost}" Margin="0,0,8,0" MinWidth="76" Click="Cancel_Click"/>
-                <Button Content="确定" Style="{StaticResource BtnPrimary}" MinWidth="76" Click="Ok_Click"/>
+                <Button Content="{loc:Loc Cancel}" Style="{StaticResource BtnGhost}" Margin="0,0,8,0" MinWidth="76" Click="Cancel_Click"/>
+                <Button Content="{loc:Loc Ok}" Style="{StaticResource BtnPrimary}" MinWidth="76" Click="Ok_Click"/>
             </StackPanel>
         </StackPanel>
     </Border>

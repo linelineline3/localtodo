@@ -1,11 +1,12 @@
 <Window x:Class="TodoApp.Dialogs.SettingsDialog"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:loc="clr-namespace:TodoApp.Services"
         Title="Todo" Width="560" SizeToContent="Height" WindowStartupLocation="CenterOwner"
         WindowStyle="None" AllowsTransparency="True" Background="Transparent" ResizeMode="NoResize"
         ShowInTaskbar="False" FontFamily="Microsoft YaHei UI" UseLayoutRounding="True"
         TextOptions.TextFormattingMode="Display" KeyDown="Window_KeyDown">
-    <Border x:Name="Root" Margin="18,16" CornerRadius="16" Background="#FFFFFF" BorderBrush="#E6EAF2"
+    <Border x:Name="Root" Margin="18,16" CornerRadius="16" Background="{DynamicResource DialogSurfaceBrush}" BorderBrush="{DynamicResource T_BorderBrush_E6EAF2}"
             BorderThickness="1" MouseLeftButtonDown="Root_MouseDown">
         <Border.Effect>
             <DropShadowEffect BlurRadius="30" ShadowDepth="8" Direction="270" Opacity="0.22" Color="#15203A"/>
@@ -13,50 +14,121 @@
         <StackPanel Margin="24,22,24,20">
             <Grid>
                 <StackPanel>
-                    <TextBlock Text="设置" FontSize="20" FontWeight="Bold" Foreground="#1B2232"/>
-                    <TextBlock Text="管理 Todo 的数据保存位置" FontSize="11.5" Foreground="#8B94A9"
+                    <TextBlock Text="{loc:Loc SettingsTitle}" FontSize="20" FontWeight="Bold" Foreground="{DynamicResource T_Foreground_1B2232}"/>
+                    <TextBlock Text="{loc:Loc SettingsSubtitle}" FontSize="11.5" Foreground="{DynamicResource T_Foreground_8B94A9}"
                                Margin="0,4,0,0"/>
                 </StackPanel>
                 <Button Style="{StaticResource IconBtn}" Width="28" Height="28" HorizontalAlignment="Right"
-                        VerticalAlignment="Top" Click="Close_Click" ToolTip="关闭">
+                        VerticalAlignment="Top" Click="Close_Click" ToolTip="{loc:Loc Close}">
                     <Path Data="M4,4 L12,12 M12,4 L4,12"
                           Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"
                           StrokeThickness="1.3" Width="13" Height="13" Stretch="Uniform"/>
                 </Button>
             </Grid>
 
-            <Border Background="#F7F9FD" BorderBrush="#E9EEF8" BorderThickness="1" CornerRadius="12"
+            <Border Background="{DynamicResource T_Background_F7F9FD}" BorderBrush="{DynamicResource T_BorderBrush_E9EEF8}" BorderThickness="1" CornerRadius="12"
                     Padding="16" Margin="0,18,0,0">
                 <StackPanel>
-                    <TextBlock Text="数据存储位置" FontSize="13" FontWeight="Bold" Foreground="#1B2232"/>
-                    <TextBlock Text="任务、图片和日志都会保存在这个文件夹，便于备份或放到其他磁盘。"
-                               FontSize="11" Foreground="#8B94A9" Margin="0,5,0,0" TextWrapping="Wrap"/>
+                    <TextBlock Text="{loc:Loc DataLocationTitle}" FontSize="13" FontWeight="Bold" Foreground="{DynamicResource T_Foreground_1B2232}"/>
+                    <TextBlock Text="{loc:Loc DataLocationSub}"
+                               FontSize="11" Foreground="{DynamicResource T_Foreground_8B94A9}" Margin="0,5,0,0" TextWrapping="Wrap"/>
 
-                    <Border Background="#FFFFFF" BorderBrush="#E4E9F3" BorderThickness="1" CornerRadius="9"
+                    <Border Background="{DynamicResource T_Background_FFFFFF}" BorderBrush="{DynamicResource T_BorderBrush_E4E9F3}" BorderThickness="1" CornerRadius="9"
                             Padding="12,10" Margin="0,12,0,0">
                         <StackPanel>
-                            <TextBlock Text="当前文件夹" FontSize="10.5" Foreground="#98A1B3"/>
-                            <TextBlock x:Name="PathText" Text="" FontSize="12.2" Foreground="#3D485C"
+                            <TextBlock Text="{loc:Loc CurrentFolder}" FontSize="10.5" Foreground="{DynamicResource T_Foreground_98A1B3}"/>
+                            <TextBlock x:Name="PathText" Text="" FontSize="12.2" Foreground="{DynamicResource T_Foreground_3D485C}"
                                        TextWrapping="Wrap" Margin="0,4,0,0"/>
                         </StackPanel>
                     </Border>
 
                     <StackPanel Orientation="Horizontal" Margin="0,12,0,0">
-                        <Button x:Name="ChangeButton" Content="更改文件夹…" Style="{StaticResource BtnPrimary}"
+                        <Button x:Name="ChangeButton" Content="{loc:Loc ChangeFolder}" Style="{StaticResource BtnPrimary}"
                                 Height="34" Padding="16,0" Click="Change_Click"/>
-                        <Button Content="打开文件夹" Style="{StaticResource BtnGhost}" Height="34"
+                        <Button Content="{loc:Loc OpenFolder}" Style="{StaticResource BtnGhost}" Height="34"
                                 Padding="16,0" Margin="8,0,0,0" Click="Open_Click"/>
                     </StackPanel>
 
-                    <TextBlock x:Name="HintText" Text="更改后会重启 Todo；空文件夹会复制现有数据，已有数据则直接加载。"
-                               FontSize="10.8" Foreground="#8B94A9" TextWrapping="Wrap" Margin="0,10,0,0"/>
+                    <TextBlock x:Name="HintText" Text="{loc:Loc DataLocationHint}"
+                               FontSize="10.8" Foreground="{DynamicResource T_Foreground_8B94A9}" TextWrapping="Wrap" Margin="0,10,0,0"/>
+                </StackPanel>
+            </Border>
+
+            <Border Background="{DynamicResource T_Background_F7F9FD}" BorderBrush="{DynamicResource T_BorderBrush_E9EEF8}" BorderThickness="1" CornerRadius="12"
+                    Padding="16" Margin="0,12,0,0">
+                <StackPanel>
+                    <TextBlock Text="{loc:Loc LanguageTitle}" FontSize="13" FontWeight="Bold" Foreground="{DynamicResource T_Foreground_1B2232}"/>
+                    <TextBlock Text="{loc:Loc LanguageSub}"
+                               FontSize="11" Foreground="{DynamicResource T_Foreground_8B94A9}" Margin="0,5,0,0" TextWrapping="Wrap"/>
+
+                    <UniformGrid Columns="3" Margin="0,12,0,0">
+                        <RadioButton x:Name="LangSystem" Tag="system" GroupName="Language"
+                                     Style="{StaticResource LangOptionBtn}" Margin="0,0,8,0"
+                                     Checked="Language_Checked">
+                            <TextBlock Text="{loc:Loc LanguageSystem}" VerticalAlignment="Center"/>
+                        </RadioButton>
+                        <RadioButton x:Name="LangZh" Tag="zh-CN" GroupName="Language"
+                                     Style="{StaticResource LangOptionBtn}" Margin="0,0,8,0"
+                                     Checked="Language_Checked">
+                            <TextBlock Text="简体中文" VerticalAlignment="Center"/>
+                        </RadioButton>
+                        <RadioButton x:Name="LangEn" Tag="en-US" GroupName="Language"
+                                     Style="{StaticResource LangOptionBtn}"
+                                     Checked="Language_Checked">
+                            <TextBlock Text="English" VerticalAlignment="Center"/>
+                        </RadioButton>
+                    </UniformGrid>
+
+                    <TextBlock Text="{loc:Loc LanguageRestartHint}" FontSize="10.8" Foreground="{DynamicResource T_Foreground_8B94A9}"
+                               TextWrapping="Wrap" Margin="0,10,0,0"/>
+                </StackPanel>
+            </Border>
+
+            <Border Background="{DynamicResource T_Background_F7F9FD}" BorderBrush="{DynamicResource T_BorderBrush_E9EEF8}" BorderThickness="1" CornerRadius="12"
+                    Padding="16" Margin="0,12,0,0">
+                <StackPanel>
+                    <TextBlock Text="{loc:Loc AppearanceTitle}" FontSize="13" FontWeight="Bold" Foreground="{DynamicResource T_Foreground_1B2232}"/>
+                    <TextBlock Text="{loc:Loc AppearanceSub}"
+                               FontSize="11" Foreground="{DynamicResource T_Foreground_8B94A9}" Margin="0,5,0,0" TextWrapping="Wrap"/>
+
+                    <UniformGrid Columns="3" Margin="0,12,0,0">
+                        <RadioButton x:Name="ThemeSystemOption" Tag="system" GroupName="Theme"
+                                     Style="{StaticResource LangOptionBtn}" Margin="0,0,8,8"
+                                     Checked="Theme_Checked">
+                            <TextBlock Text="{loc:Loc ThemeSystem}" VerticalAlignment="Center"/>
+                        </RadioButton>
+                        <RadioButton x:Name="ThemeLightOption" Tag="light" GroupName="Theme"
+                                     Style="{StaticResource LangOptionBtn}" Margin="0,0,8,8"
+                                     Checked="Theme_Checked">
+                            <TextBlock Text="{loc:Loc ThemeLight}" VerticalAlignment="Center"/>
+                        </RadioButton>
+                        <RadioButton x:Name="ThemeDarkOption" Tag="dark" GroupName="Theme"
+                                     Style="{StaticResource LangOptionBtn}" Margin="0,0,0,8"
+                                     Checked="Theme_Checked">
+                            <TextBlock Text="{loc:Loc ThemeDark}" VerticalAlignment="Center"/>
+                        </RadioButton>
+                        <RadioButton x:Name="ThemeRedOption" Tag="chinaRed" GroupName="Theme"
+                                     Style="{StaticResource LangOptionBtn}" Margin="0,0,8,0"
+                                     Checked="Theme_Checked">
+                            <TextBlock Text="{loc:Loc ThemeChinaRed}" VerticalAlignment="Center"/>
+                        </RadioButton>
+                        <RadioButton x:Name="ThemeImageOption" Tag="image" GroupName="Theme"
+                                     Style="{StaticResource LangOptionBtn}" Margin="0,0,8,0"
+                                     Click="ThemeImageOption_Click">
+                            <TextBlock x:Name="ThemeImageOptionText" Text="{loc:Loc ThemeImage}" VerticalAlignment="Center"/>
+                        </RadioButton>
+                    </UniformGrid>
+
+                    <TextBlock x:Name="ThemeImageMissingText" Text="{loc:Loc ThemeImageMissing}" FontSize="10.5"
+                               Foreground="{DynamicResource T_Foreground_D93F45}" TextWrapping="Wrap"
+                               Margin="0,10,0,0" Visibility="Collapsed"/>
                 </StackPanel>
             </Border>
 
             <Grid Margin="0,18,0,0">
-                <TextBlock x:Name="VersionText" Text="Todo · 本地存储" FontSize="10.5" Foreground="#A9B1C2"
+                <TextBlock x:Name="VersionText" Text="Todo · 本地存储" FontSize="10.5" Foreground="{DynamicResource T_Foreground_A9B1C2}"
                            VerticalAlignment="Center"/>
-                <Button Content="完成" Style="{StaticResource BtnPrimary}" MinWidth="86" Height="36"
+                <Button Content="{loc:Loc Done}" Style="{StaticResource BtnPrimary}" MinWidth="86" Height="36"
                         HorizontalAlignment="Right" Click="Close_Click"/>
             </Grid>
         </StackPanel>

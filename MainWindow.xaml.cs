@@ -21,6 +21,7 @@ using TodoApp.Converters;
 using TodoApp.Dialogs;
 using TodoApp.Models;
 using TodoApp.Services;
+using static TodoApp.Services.Localization;
 using Shapes = System.Windows.Shapes;
 
 namespace TodoApp;
@@ -35,8 +36,6 @@ public partial class MainWindow : Window, INotifyPropertyChanged
     private const string IconCheck = "M3,8.5 L6.5,12 L12.5,4.5";
     private const string IconExport = "M8,10.2 V2 M4.7,5.3 L8,2 L11.3,5.3 M2.8,13.4 H13.2";
     private const string IconImport = "M8,2 V10.2 M4.7,6.9 L8,10.2 L11.3,6.9 M2.8,13.4 H13.2";
-
-    private static readonly CultureInfo Zh = CultureInfo.GetCultureInfo("zh-CN");
 
     private static readonly Regex NoteNumberedLine = new(
         @"^\s*(?:\d{1,3}\s*[、.．)]|[一二三四五六七八九十]{1,3}\s*[、.．)]|[(（]\d{1,3}[)）])\s*(?<text>.+?)\s*$",
@@ -106,7 +105,130 @@ public partial class MainWindow : Window, INotifyPropertyChanged
         };
 
         StateChanged += (_, _) => SyncWindowState();
+        SourceInitialized += (_, _) =>
+        {
+            if (PresentationSource.FromVisual(this) is HwndSource source)
+                source.AddHook(WndProc);
+        };
+        TodoApp.Services.Localization.LanguageChanged += OnLanguageChanged;
+        ThemeManager.ThemeChanged += OnThemeChanged;
+        Closed += (_, _) =>
+        {
+            TodoApp.Services.Localization.LanguageChanged -= OnLanguageChanged;
+            ThemeManager.ThemeChanged -= OnThemeChanged;
+        };
+        ApplyThemeVisuals(false);
         SyncWindowState();
+    }
+
+    private void OnLanguageChanged(object? sender, EventArgs e) => RefreshLanguage();
+
+    private void OnThemeChanged(object? sender, EventArgs e) => ApplyThemeVisuals(true);
+
+    private void ApplyThemeVisuals(bool refreshContent)
+    {
+        var wallpaper = ThemeManager.IsImageTheme ? ThemeManager.WallpaperImage : null;
+        ThemeWallpaper.Source = wallpaper;
+        ThemeWallpaper.Visibility = wallpaper != null ? Visibility.Visible : Visibility.Collapsed;
+        ThemeVeil.Visibility = wallpaper != null ? Visibility.Visible : Visibility.Collapsed;
+
+        if (!refreshContent) return;
+
+        foreach (var task in AppStore.Tasks)
+        {
+            Hydrate(task);
+            task.RefreshLocalizedBindings();
+        }
+
+        UpdateCounts();
+        UpdateHeader();
+        UpdateEmptyState();
+        UpdateDoneSection();
+        UpdateSaveHint();
+
+        if (CalendarPopup.IsOpen) BuildCalendar(_calMonth);
+        if (PreviewLayer.Visibility == Visibility.Visible) RenderPreview();
+    }
+
+    private void RefreshLanguage()
+    {
+        // 更新依赖当前语言的代码文本与任务绑定，不重建窗口、不重置滚动位置。
+        // 内置示例任务 / 清单若仍保持初始内容，也跟随界面语言切换。
+        if (AppStore.RefreshSampleTexts()) AppStore.Save();
+
+        foreach (var task in AppStore.Tasks)
+        {
+            Hydrate(task);
+            task.RefreshLocalizedBindings();
+        }
+
+        UpdateCounts();
+        UpdateHeader();
+        UpdateEmptyState();
+        UpdateDoneSection();
+        UpdateSaveHint();
+
+        if (CalendarPopup.IsOpen) BuildCalendar(_calMonth);
+        if (PreviewLayer.Visibility == Visibility.Visible) RenderPreview();
+    }
+
+    // 无边框窗口最大化时按显示器工作区（去掉任务栏）处理，避免底部被任务栏遮挡。
+    [StructLayout(LayoutKind.Sequential)]
+    private struct NativePoint { public int X; public int Y; }
+
+    [StructLayout(LayoutKind.Sequential)]
+    private struct NativeMinMaxInfo
+    {
+        public NativePoint Reserved;
+        public NativePoint MaxSize;
+        public NativePoint MaxPosition;
+        public NativePoint MinTrackSize;
+        public NativePoint MaxTrackSize;
+    }
+
+    [StructLayout(LayoutKind.Sequential)]
+    private struct NativeRect { public int Left; public int Top; public int Right; public int Bottom; }
+
+    [StructLayout(LayoutKind.Sequential)]
+    private struct NativeMonitorInfo
+    {
+        public int Size;
+        public NativeRect Monitor;
+        public NativeRect Work;
+        public uint Flags;
+    }
+
+    [DllImport("user32.dll")]
+    private static extern IntPtr MonitorFromWindow(IntPtr hwnd, uint flags);
+
+    [DllImport("user32.dll", EntryPoint = "GetMonitorInfoW")]
+    private static extern bool GetMonitorInfo(IntPtr monitor, ref NativeMonitorInfo info);
+
+    private static IntPtr WndProc(IntPtr hwnd, int msg, IntPtr wParam, IntPtr lParam, ref bool handled)
+    {
+        const int WM_GETMINMAXINFO = 0x0024;
+        const uint MONITOR_DEFAULTTONEAREST = 2;
+
+        if (msg == WM_GETMINMAXINFO && lParam != IntPtr.Zero)
+        {
+            var monitor = MonitorFromWindow(hwnd, MONITOR_DEFAULTTONEAREST);
+            if (monitor != IntPtr.Zero)
+            {
+                var info = new NativeMonitorInfo { Size = Marshal.SizeOf<NativeMonitorInfo>() };
+                if (GetMonitorInfo(monitor, ref info))
+                {
+                    var mmi = Marshal.PtrToStructure<NativeMinMaxInfo>(lParam);
+                    mmi.MaxPosition.X = info.Work.Left - info.Monitor.Left;
+                    mmi.MaxPosition.Y = info.Work.Top - info.Monitor.Top;
+                    mmi.MaxSize.X = info.Work.Right - info.Work.Left;
+                    mmi.MaxSize.Y = info.Work.Bottom - info.Work.Top;
+                    Marshal.StructureToPtr(mmi, lParam, true);
+                    handled = true;
+                }
+            }
+        }
+
+        return IntPtr.Zero;
     }
 
     // ==================== 数据上下文属性 ====================
@@ -195,7 +317,7 @@ public partial class MainWindow : Window, INotifyPropertyChanged
     private void Hydrate(TodoItem task)
     {
         var list = AppStore.Lists.FirstOrDefault(l => l.Id == task.ListId);
-        task.ListName = list?.Name ?? "未分类";
+        task.ListName = list?.Name ?? T("Uncategorized");
         task.ListColor = list?.Color ?? "#5B7CFA";
         task.ShowListBadge = _filter != ViewFilter.List;
     }
@@ -218,33 +340,33 @@ public partial class MainWindow : Window, INotifyPropertyChanged
     private void UpdateHeader()
     {
         var list = _listId.HasValue ? AppStore.Lists.FirstOrDefault(l => l.Id == _listId) : null;
-        var today = DateTime.Today.ToString("M月d日 dddd", Zh);
+        var today = FormatDate(DateTime.Today, "MonthDayWeekFormat");
         var keyword = _search.Trim();
 
         HeaderTitle.Text = _filter switch
         {
-            ViewFilter.Today => "今天",
-            ViewFilter.Important => "重要",
-            ViewFilter.Planned => "计划中",
-            ViewFilter.All => "全部任务",
-            ViewFilter.Completed => "已完成",
-            _ => list?.Name ?? "清单"
+            ViewFilter.Today => T("Today"),
+            ViewFilter.Important => T("Important"),
+            ViewFilter.Planned => T("Planned"),
+            ViewFilter.All => T("AllTasks"),
+            ViewFilter.Completed => T("Completed"),
+            _ => list?.Name ?? T("ListFallback")
         };
 
         if (keyword.Length > 0)
         {
-            HeaderSub.Text = $"搜索「{keyword}」· {ActiveTasks.Count + DoneTasks.Count} 个结果";
+            HeaderSub.Text = F("HeaderSearch", keyword, ActiveTasks.Count + DoneTasks.Count);
             return;
         }
 
         HeaderSub.Text = _filter switch
         {
-            ViewFilter.Today => $"{today} · {ActiveTasks.Count} 个待办",
-            ViewFilter.Important => $"优先级「中」及以上 · {ActiveTasks.Count} 个待办",
-            ViewFilter.Planned => $"有到期日的任务 · {ActiveTasks.Count} 个待办",
-            ViewFilter.All => $"全部未完成 · {ActiveTasks.Count} 个待办",
-            ViewFilter.Completed => $"完成于最近 · 共 {ActiveTasks.Count} 个",
-            _ => $"{today} · {ActiveTasks.Count} 个待办"
+            ViewFilter.Today => F("HeaderToday", today, ActiveTasks.Count),
+            ViewFilter.Important => F("HeaderImportant", ActiveTasks.Count),
+            ViewFilter.Planned => F("HeaderPlanned", ActiveTasks.Count),
+            ViewFilter.All => F("HeaderAll", ActiveTasks.Count),
+            ViewFilter.Completed => F("HeaderCompleted", ActiveTasks.Count),
+            _ => F("HeaderToday", today, ActiveTasks.Count)
         };
     }
 
@@ -256,23 +378,23 @@ public partial class MainWindow : Window, INotifyPropertyChanged
 
         if (_search.Trim().Length > 0)
         {
-            EmptyTitle.Text = "没有找到匹配的任务";
-            EmptySub.Text = "换个关键词试试，或者清空搜索框";
+            EmptyTitle.Text = T("EmptyNoMatchTitle");
+            EmptySub.Text = T("EmptyNoMatchSub");
         }
         else if (_filter == ViewFilter.Completed)
         {
-            EmptyTitle.Text = "还没有完成的任务";
-            EmptySub.Text = "完成一个任务后，它会被归档到这里";
+            EmptyTitle.Text = T("EmptyNoCompletedTitle");
+            EmptySub.Text = T("EmptyNoCompletedSub");
         }
         else if (_filter == ViewFilter.Today)
         {
-            EmptyTitle.Text = "今天没有安排";
-            EmptySub.Text = "享受一下空闲，或者在上方添加一个小目标";
+            EmptyTitle.Text = T("EmptyTodayTitle");
+            EmptySub.Text = T("EmptyTodaySub");
         }
         else
         {
-            EmptyTitle.Text = "这里还没有任务";
-            EmptySub.Text = "在上方输入框中添加第一个任务吧";
+            EmptyTitle.Text = T("EmptyNoTasksTitle");
+            EmptySub.Text = T("EmptyDefaultSub");
         }
     }
 
@@ -515,13 +637,13 @@ public partial class MainWindow : Window, INotifyPropertyChanged
         if (!IsVisible || task.IsCompleted || !AllSubTasksComplete(task) || !ReferenceEquals(task, _current))
             return;
 
-        if (!ConfirmDialog.Ask(this, "子任务已全部完成",
-                $"这个任务的 {task.SubTaskTotal} 个子项都完成了，是否同时把主任务标记为完成？\n\n完成后会移入「已完成」。",
-                "完成主任务", false,
-                "主任务不会自动勾选，确认后才完成。", "暂不完成")) return;
+        if (!ConfirmDialog.Ask(this, T("PromptSubTasksDoneTitle"),
+                F("PromptSubTasksDoneMsg", task.SubTaskTotal),
+                T("CompleteMainTask"), false,
+                T("PromptSubTasksDoneSub"), T("NotNow"))) return;
 
         task.IsCompleted = true;
-        ShowToast("主任务已同步完成");
+        ShowToast(T("MainTaskCompletedToast"));
     }
 
     // ==================== 子任务 ====================
@@ -571,7 +693,7 @@ public partial class MainWindow : Window, INotifyPropertyChanged
         var items = ParseNoteSubTasks(_current.Notes);
         if (items.Count == 0)
         {
-            ShowToast("笔记中没有可拆分的子项；可以每行写一项，或用 1、2、3 编号", false);
+            ShowToast(T("ExtractNoItemsToast"), false);
             return;
         }
 
@@ -580,20 +702,20 @@ public partial class MainWindow : Window, INotifyPropertyChanged
         var additions = items.Where(t => !existing.Contains(t)).ToList();
         if (additions.Count == 0)
         {
-            ShowToast("这些子项已经在子任务里了", false);
+            ShowToast(T("ExtractDupToast"), false);
             return;
         }
 
-        if (!ConfirmDialog.Ask(this, "从笔记生成子任务",
-                $"识别到 {items.Count} 条可拆分内容，将新增 {additions.Count} 个子任务；原笔记会完整保留，方便你对照和撤销。",
-                "生成子任务", false,
-                "支持编号、每行一项或分号分隔；原笔记不会被修改。")) return;
+        if (!ConfirmDialog.Ask(this, T("ExtractTitle"),
+                F("ExtractMsg", items.Count, additions.Count),
+                T("ExtractConfirm"), false,
+                T("ExtractSub"))) return;
 
         foreach (var item in additions)
             _current.SubTasks.Add(new SubTask { Title = item });
 
         Persist();
-        ShowToast($"已生成 {additions.Count} 个子任务，原笔记已保留");
+        ShowToast(F("ExtractDoneToast", additions.Count));
     }
 
     private static List<string> ParseNoteSubTasks(string notes)
@@ -716,12 +838,12 @@ public partial class MainWindow : Window, INotifyPropertyChanged
     private void OpenListContext(TodoList list)
     {
         ListContextPanel.Children.Clear();
-        ListContextPanel.Children.Add(CreateMenuButton("重命名清单", IconPencil, false, () =>
+        ListContextPanel.Children.Add(CreateMenuButton(T("RenameList"), IconPencil, false, () =>
         {
             ListContextPopup.IsOpen = false;
             RenameList(list);
         }));
-        ListContextPanel.Children.Add(CreateMenuButton("删除清单", IconTrash, true, () =>
+        ListContextPanel.Children.Add(CreateMenuButton(T("DeleteList"), IconTrash, true, () =>
         {
             ListContextPopup.IsOpen = false;
             DeleteList(list);
@@ -736,7 +858,7 @@ public partial class MainWindow : Window, INotifyPropertyChanged
 
     private void AddList(bool assignToCurrent)
     {
-        var dialog = new InputDialog("新建清单", "给清单起一个名字，用来归类你的任务", "例如：工作、生活、购物") { Owner = this };
+        var dialog = new InputDialog(T("NewListTitle"), T("NewListSub"), T("NewListPlaceholder")) { Owner = this };
         if (dialog.ShowDialog() != true) return;
 
         var palette = new[] { "#5B7CFA", "#22B8A6", "#F59E0B", "#E5484D", "#8B5CF6", "#EC4899", "#0EA5E9" };
@@ -773,7 +895,7 @@ public partial class MainWindow : Window, INotifyPropertyChanged
 
     private void RenameList(TodoList list)
     {
-        var dialog = new InputDialog("重命名清单", "输入新的清单名称", "清单名称", list.Name) { Owner = this };
+        var dialog = new InputDialog(T("RenameListTitle"), T("RenameListSub"), T("RenameListPlaceholder"), list.Name) { Owner = this };
         if (dialog.ShowDialog() != true) return;
 
         list.Name = dialog.Value;
@@ -785,9 +907,9 @@ public partial class MainWindow : Window, INotifyPropertyChanged
     {
         var count = AppStore.Tasks.Count(t => t.ListId == list.Id);
         var message = count > 0
-            ? $"清单「{list.Name}」里还有 {count} 个任务。删除清单会连同这些任务一起删除，且无法恢复。"
-            : $"确定要删除清单「{list.Name}」吗？";
-        if (!ConfirmDialog.Ask(this, "删除清单", message, "删除清单", true, "删除后无法恢复")) return;
+            ? F("DeleteListMsgWithTasks", list.Name, count)
+            : F("DeleteListMsgEmpty", list.Name);
+        if (!ConfirmDialog.Ask(this, T("DeleteList"), message, T("DeleteList"), true, T("DeleteListSub"))) return;
 
         foreach (var task in AppStore.Tasks.Where(t => t.ListId == list.Id).ToList())
             RemoveTaskInternal(task);
@@ -870,7 +992,7 @@ public partial class MainWindow : Window, INotifyPropertyChanged
     private void BuildCalendar(DateTime month)
     {
         _calMonth = new DateTime(month.Year, month.Month, 1);
-        CalTitle.Text = $"{_calMonth.Year}年{_calMonth.Month}月";
+        CalTitle.Text = _calMonth.ToString(T("MonthYearFormat"), Culture);
         CalDays.Children.Clear();
 
         var offset = ((int)_calMonth.DayOfWeek + 6) % 7; // 周一为第一列
@@ -889,11 +1011,11 @@ public partial class MainWindow : Window, INotifyPropertyChanged
             };
 
             if (date.Month != _calMonth.Month)
-                button.Foreground = BrushOf("#B9C1CF");
+                button.Foreground = ThemeManager.BrushFor("#B9C1CF", "Foreground");
 
             if (date == today && date != selected)
             {
-                button.BorderBrush = BrushOf("#C9D5FA");
+                button.BorderBrush = ThemeManager.BrushFor("#C9D5FA", "BorderBrush");
                 button.BorderThickness = new Thickness(1);
                 button.FontWeight = FontWeights.SemiBold;
             }
@@ -937,11 +1059,11 @@ public partial class MainWindow : Window, INotifyPropertyChanged
         ListPickerPanel.Children.Add(new Border
         {
             Height = 1,
-            Background = BrushOf("#EDF1F7"),
+            Background = ThemeManager.BrushFor("#EDF1F7", "Background"),
             Margin = new Thickness(8, 5, 8, 5)
         });
 
-        ListPickerPanel.Children.Add(CreateMenuButton("新建清单…", IconPlus, false, () =>
+        ListPickerPanel.Children.Add(CreateMenuButton(T("NewListMenu"), IconPlus, false, () =>
         {
             ListPickerPopup.IsOpen = false;
             AddList(true);
@@ -993,7 +1115,7 @@ public partial class MainWindow : Window, INotifyPropertyChanged
 
     private Button CreateMenuButton(string text, string iconData, bool danger, Action action)
     {
-        var accent = BrushOf(danger ? "#E5484D" : "#8A94A8");
+        var accent = ThemeManager.BrushFor(danger ? "#E5484D" : "#8A94A8", "Stroke");
         var button = new Button
         {
             Style = (Style)FindResource("MenuItemButton"),
@@ -1025,7 +1147,7 @@ public partial class MainWindow : Window, INotifyPropertyChanged
         {
             Text = text,
             FontSize = 12.5,
-            Foreground = BrushOf(danger ? "#D93F45" : "#263042"),
+            Foreground = ThemeManager.BrushFor(danger ? "#D93F45" : "#263042", "Foreground"),
             VerticalAlignment = VerticalAlignment.Center
         };
         Grid.SetColumn(label, 1);
@@ -1053,7 +1175,7 @@ public partial class MainWindow : Window, INotifyPropertyChanged
         {
             Width = 8,
             Height = 8,
-            Fill = BrushOf(list.Color),
+            Fill = RawBrush(list.Color),
             HorizontalAlignment = HorizontalAlignment.Left,
             VerticalAlignment = VerticalAlignment.Center
         };
@@ -1063,7 +1185,7 @@ public partial class MainWindow : Window, INotifyPropertyChanged
         {
             Text = list.Name,
             FontSize = 12.5,
-            Foreground = BrushOf("#263042"),
+            Foreground = ThemeManager.BrushFor("#263042", "Foreground"),
             VerticalAlignment = VerticalAlignment.Center,
             TextTrimming = TextTrimming.CharacterEllipsis,
             MaxWidth = 150
@@ -1080,7 +1202,7 @@ public partial class MainWindow : Window, INotifyPropertyChanged
                 Height = 14,
                 Stretch = Stretch.Uniform,
                 Fill = Brushes.Transparent,
-                Stroke = BrushOf("#5B7CFA"),
+                Stroke = ThemeManager.BrushFor("#5B7CFA", "Stroke"),
                 StrokeThickness = 1.8,
                 StrokeStartLineCap = PenLineCap.Round,
                 StrokeEndLineCap = PenLineCap.Round,
@@ -1117,7 +1239,7 @@ public partial class MainWindow : Window, INotifyPropertyChanged
             Height = 13,
             Stretch = Stretch.Uniform,
             Fill = Brushes.Transparent,
-            Stroke = BrushOf(color),
+            Stroke = ThemeManager.BrushFor(color, "Stroke"),
             StrokeThickness = 1.6,
             StrokeStartLineCap = PenLineCap.Round,
             StrokeEndLineCap = PenLineCap.Round,
@@ -1131,7 +1253,7 @@ public partial class MainWindow : Window, INotifyPropertyChanged
         {
             Text = PriorityLabel(priority),
             FontSize = 12.5,
-            Foreground = BrushOf(priority == 0 ? "#6C778C" : color),
+            Foreground = ThemeManager.BrushFor(priority == 0 ? "#6C778C" : color, "Foreground"),
             FontWeight = priority == 0 ? FontWeights.Normal : FontWeights.SemiBold,
             VerticalAlignment = VerticalAlignment.Center
         };
@@ -1147,7 +1269,7 @@ public partial class MainWindow : Window, INotifyPropertyChanged
                 Height = 14,
                 Stretch = Stretch.Uniform,
                 Fill = Brushes.Transparent,
-                Stroke = BrushOf(color),
+                Stroke = ThemeManager.BrushFor(color, "Stroke"),
                 StrokeThickness = 1.8,
                 StrokeStartLineCap = PenLineCap.Round,
                 StrokeEndLineCap = PenLineCap.Round,
@@ -1163,13 +1285,7 @@ public partial class MainWindow : Window, INotifyPropertyChanged
         return button;
     }
 
-    private static string PriorityLabel(int priority) => priority switch
-    {
-        3 => "高",
-        2 => "中",
-        1 => "低",
-        _ => "无"
-    };
+    private static string PriorityLabel(int priority) => PriorityName(priority);
 
     private static string PriorityColor(int priority) => priority switch
     {
@@ -1179,11 +1295,13 @@ public partial class MainWindow : Window, INotifyPropertyChanged
         _ => "#A5ADBF"
     };
 
-    private static Brush BrushOf(string? color)
+    private static Brush RawBrush(string? color)
     {
         try
         {
-            return (Brush)new BrushConverter().ConvertFromString(color ?? "#5B7CFA")!;
+            var brush = (SolidColorBrush)new BrushConverter().ConvertFromString(color ?? "#5B7CFA")!;
+            if (brush.CanFreeze) brush.Freeze();
+            return brush;
         }
         catch
         {
@@ -1195,8 +1313,8 @@ public partial class MainWindow : Window, INotifyPropertyChanged
     {
         if (_current == null) return;
 
-        if (!ConfirmDialog.Ask(this, "删除任务", $"确定要删除任务「{_current.Title}」吗？",
-                "删除任务", true, "任务和它附带的图片会一并删除，且无法恢复")) return;
+        if (!ConfirmDialog.Ask(this, T("DeleteTaskTitle"), F("DeleteTaskMsg", _current.Title),
+                T("DeleteTask"), true, T("DeleteTaskSub"))) return;
 
         RemoveTaskInternal(_current);
         Persist();
@@ -1217,7 +1335,9 @@ public partial class MainWindow : Window, INotifyPropertyChanged
     private void Settings_Click(object sender, RoutedEventArgs e)
     {
         var dialog = new SettingsDialog(this, AppPaths.DataDir);
-        if (dialog.ShowDialog() == true && !string.IsNullOrWhiteSpace(dialog.SelectedDirectory))
+        var result = dialog.ShowDialog();
+
+        if (result == true && !string.IsNullOrWhiteSpace(dialog.SelectedDirectory))
             ChangeDataDirectory(dialog.SelectedDirectory!);
     }
 
@@ -1232,21 +1352,20 @@ public partial class MainWindow : Window, INotifyPropertyChanged
         }
         catch
         {
-            ConfirmDialog.Info(this, "无法使用这个文件夹", "路径格式不正确，请重新选择。");
+            ConfirmDialog.Info(this, T("FolderUnusableTitle"), T("InvalidPathMsg"));
             return;
         }
 
         if (string.Equals(NormalizeDirectory(target), NormalizeDirectory(current),
                 StringComparison.OrdinalIgnoreCase))
         {
-            ShowToast("已经是当前数据文件夹");
+            ShowToast(T("AlreadyCurrentFolder"));
             return;
         }
 
         if (IsSubPath(target, current) || IsSubPath(current, target))
         {
-            ConfirmDialog.Info(this, "不能使用这个文件夹",
-                "请选择一个与当前数据文件夹互不包含的其他文件夹。");
+            ConfirmDialog.Info(this, T("CannotUseFolderTitle"), T("NestedFolderMsg"));
             return;
         }
 
@@ -1255,20 +1374,19 @@ public partial class MainWindow : Window, INotifyPropertyChanged
         {
             if (!DataDirectoryService.IsValidData(target))
             {
-                ConfirmDialog.Info(this, "无法使用这个文件夹",
-                    "该文件夹中的 data.json 不是有效的 Todo 数据。");
+                ConfirmDialog.Info(this, T("CannotUseFolderTitle"), T("InvalidDataJsonMsg"));
                 return;
             }
 
-            if (!ConfirmDialog.Ask(this, "切换数据位置",
-                    $"该文件夹已有 Todo 数据：\n{target}\n\n切换后将加载其中的任务，当前文件夹的数据不会复制。",
-                    "切换并重启", false, "当前数据会保留在原位置。")) return;
+            if (!ConfirmDialog.Ask(this, T("SwitchDataTitle"),
+                    F("SwitchDataMsg", target),
+                    T("SwitchAndRestart"), false, T("SwitchDataSub"))) return;
         }
         else
         {
-            if (!ConfirmDialog.Ask(this, "更改数据位置",
-                    $"将把当前任务和图片复制到：\n{target}\n\n复制完成后 Todo 会重启，原文件夹会保留。",
-                    "复制并重启", false, "同名文件将被覆盖。")) return;
+            if (!ConfirmDialog.Ask(this, T("ChangeDataTitle"),
+                    F("ChangeDataMsg", target),
+                    T("CopyAndRestart"), false, T("ChangeDataSub"))) return;
         }
 
         try
@@ -1284,7 +1402,7 @@ public partial class MainWindow : Window, INotifyPropertyChanged
         }
         catch (Exception ex)
         {
-            ConfirmDialog.Info(this, "更改数据位置失败", "无法复制数据：" + ex.Message);
+            ConfirmDialog.Info(this, T("ChangeDataFailedTitle"), F("CopyDataFailedMsg", ex.Message));
             return;
         }
         finally
@@ -1332,12 +1450,12 @@ public partial class MainWindow : Window, INotifyPropertyChanged
     private void DataMenu_Click(object sender, RoutedEventArgs e)
     {
         DataMenuPanel.Children.Clear();
-        DataMenuPanel.Children.Add(CreateMenuButton("导出为 Markdown…", IconExport, false, () =>
+        DataMenuPanel.Children.Add(CreateMenuButton(T("ExportMenu"), IconExport, false, () =>
         {
             DataPopup.IsOpen = false;
             ExportMarkdown();
         }));
-        DataMenuPanel.Children.Add(CreateMenuButton("导入 Markdown…", IconImport, false, () =>
+        DataMenuPanel.Children.Add(CreateMenuButton(T("ImportMenu"), IconImport, false, () =>
         {
             DataPopup.IsOpen = false;
             ImportMarkdown();
@@ -1352,18 +1470,18 @@ public partial class MainWindow : Window, INotifyPropertyChanged
     {
         if (AppStore.Tasks.Count == 0)
         {
-            ConfirmDialog.Info(this, "没有可导出的任务", "先创建一些任务，再导出 Markdown。");
+            ConfirmDialog.Info(this, T("NothingToExportTitle"), T("NothingToExportMsg"));
             return;
         }
 
         var dialog = new SaveFileDialog
         {
-            Title = "导出为 Markdown",
+            Title = T("ExportDialogTitle"),
             FileName = $"Todo-{DateTime.Now:yyyyMMdd}.md",
             DefaultExt = ".md",
             AddExtension = true,
             OverwritePrompt = true,
-            Filter = "Markdown 文件|*.md|所有文件|*.*"
+            Filter = T("FilterMarkdownAll")
         };
 
         if (dialog.ShowDialog(this) != true) return;
@@ -1375,18 +1493,18 @@ public partial class MainWindow : Window, INotifyPropertyChanged
         {
             var exportOriginals = ConfirmDialog.Ask(
                 this,
-                "导出 Markdown",
-                "图片会压缩到约 300 KB 以内并嵌入文档，单个 .md 文件即可查看。\n是否同时导出原图？",
-                "同时导出原图",
+                T("ExportAskTitle"),
+                T("ExportAskMsg"),
+                T("ExportWithOriginals"),
                 false,
-                "选择“仅导出文档”则只生成 Markdown；原图会保存到所选目录下的「文件名-原图」文件夹。",
-                "仅导出文档");
+                T("ExportAskSub"),
+                T("ExportDocOnly"));
 
             if (exportOriginals)
             {
                 var folderDialog = new OpenFolderDialog
                 {
-                    Title = "选择原图保存位置",
+                    Title = T("PickOriginalsFolder"),
                     Multiselect = false
                 };
                 if (folderDialog.ShowDialog(this) == true)
@@ -1415,19 +1533,19 @@ public partial class MainWindow : Window, INotifyPropertyChanged
 
             if (originalError)
             {
-                ShowToast("Markdown 已导出，但原图保存失败", false);
+                ShowToast(T("ExportOriginalsFailedToast"), false);
                 return;
             }
 
-            var message = $"已导出 {result.TaskCount} 个任务";
-            if (result.EmbeddedImageCount > 0) message += $"，{result.EmbeddedImageCount} 张图片已嵌入";
-            if (copied > 0) message += $"，原图 {copied} 张已另存";
-            if (result.SkippedImageCount > 0) message += $"，{result.SkippedImageCount} 张读取失败";
+            var message = F("ExportedTasks", result.TaskCount);
+            if (result.EmbeddedImageCount > 0) message += F("ExportedImagesPart", result.EmbeddedImageCount);
+            if (copied > 0) message += F("ExportedOriginalsPart", copied);
+            if (result.SkippedImageCount > 0) message += F("ExportedSkippedPart", result.SkippedImageCount);
             ShowToast(message);
         }
         catch
         {
-            ShowToast("导出失败，请检查文件是否被占用", false);
+            ShowToast(T("ExportFailedToast"), false);
         }
         finally
         {
@@ -1439,9 +1557,9 @@ public partial class MainWindow : Window, INotifyPropertyChanged
     {
         var dialog = new OpenFileDialog
         {
-            Title = "导入 Markdown",
+            Title = T("ImportDialogTitle"),
             Multiselect = false,
-            Filter = "Markdown 文件|*.md;*.markdown|所有文件|*.*"
+            Filter = T("FilterMarkdownImport")
         };
 
         if (dialog.ShowDialog(this) != true) return;
@@ -1454,38 +1572,37 @@ public partial class MainWindow : Window, INotifyPropertyChanged
         }
         catch
         {
-            ShowToast("读取文件失败，请确认文件格式", false);
+            ShowToast(T("ReadFileFailedToast"), false);
             return;
         }
 
         if (parsed.Tasks.Count == 0)
         {
-            ConfirmDialog.Info(this, "没有找到任务",
-                "这个 Markdown 文件里没有识别到待办任务。\n支持的行格式：- [ ] 任务内容，二级标题会作为清单名。");
+            ConfirmDialog.Info(this, T("NoTasksFoundTitle"), T("NoTasksFoundMsg"));
             return;
         }
 
         var listCount = parsed.Tasks
-            .Select(t => string.IsNullOrWhiteSpace(t.ListName) ? "未分类" : t.ListName!)
+            .Select(t => string.IsNullOrWhiteSpace(t.ListName) ? T("Uncategorized") : t.ListName!)
             .Distinct(StringComparer.OrdinalIgnoreCase)
             .Count();
 
         var imageCount = parsed.Tasks.Sum(t => t.ImagePaths.Count + t.ImageDataUris.Count);
         var subTaskCount = parsed.Tasks.Sum(t => t.SubTasks.Count);
 
-        var importMessage = $"将导入 {parsed.Tasks.Count} 个任务，涉及 {listCount} 个清单。";
-        if (imageCount > 0) importMessage += $"\n将恢复 {imageCount} 张图片。";
-        if (subTaskCount > 0) importMessage += $"\n将恢复 {subTaskCount} 个子任务。";
-        importMessage += "\n现有任务不会被删除。";
+        var importMessage = F("ImportMsgSummary", parsed.Tasks.Count, listCount);
+        if (imageCount > 0) importMessage += F("ImportMsgImages", imageCount);
+        if (subTaskCount > 0) importMessage += F("ImportMsgSubTasks", subTaskCount);
+        importMessage += T("ImportMsgKeepExisting");
 
-        if (!ConfirmDialog.Ask(this, "导入 Markdown", importMessage,
-                "导入", false, "重复导入同一文件会产生重复任务")) return;
+        if (!ConfirmDialog.Ask(this, T("ImportDialogTitle"), importMessage,
+                T("ImportConfirm"), false, T("ImportSub"))) return;
 
         var palette = new[] { "#5B7CFA", "#22B8A6", "#F59E0B", "#E5484D", "#8B5CF6", "#EC4899", "#0EA5E9" };
 
         TodoList ResolveList(string? name)
         {
-            var displayName = string.IsNullOrWhiteSpace(name) ? "未分类" : name!.Trim();
+            var displayName = string.IsNullOrWhiteSpace(name) ? T("Uncategorized") : name!.Trim();
             var existing = AppStore.Lists.FirstOrDefault(l =>
                 string.Equals(l.Name, displayName, StringComparison.OrdinalIgnoreCase));
             if (existing != null) return existing;
@@ -1564,8 +1681,8 @@ public partial class MainWindow : Window, INotifyPropertyChanged
         Rebuild();
 
         if (imported.Count > 0) SelectTask(imported[0]);
-        var doneMessage = $"已导入 {imported.Count} 个任务";
-        if (importedImages > 0) doneMessage += $"，{importedImages} 张图片";
+        var doneMessage = F("ImportedTasks", imported.Count);
+        if (importedImages > 0) doneMessage += F("ImportedImagesPart", importedImages);
         ShowToast(doneMessage);
     }
 
@@ -1577,9 +1694,9 @@ public partial class MainWindow : Window, INotifyPropertyChanged
 
         var dialog = new OpenFileDialog
         {
-            Title = "选择图片",
+            Title = T("PickImagesTitle"),
             Multiselect = true,
-            Filter = "图片文件|*.jpg;*.jpeg;*.png;*.bmp;*.gif;*.tif;*.tiff|所有文件|*.*"
+            Filter = T("FilterImages")
         };
 
         if (dialog.ShowDialog(this) != true) return;
@@ -1588,7 +1705,7 @@ public partial class MainWindow : Window, INotifyPropertyChanged
         if (added == 0) return;
 
         Persist();
-        ShowToast(added == 1 ? "已添加 1 张图片" : $"已添加 {added} 张图片");
+        ShowToast(added == 1 ? T("AddedOneImageToast") : F("AddedImagesToast", added));
     }
 
     private void ImageSection_MouseDown(object sender, MouseButtonEventArgs e)
@@ -1600,7 +1717,7 @@ public partial class MainWindow : Window, INotifyPropertyChanged
     {
         if (_current == null)
         {
-            if (notify) ShowToast("请先在列表中选择一个任务", false);
+            if (notify) ShowToast(T("SelectTaskFirstToast"), false);
             return false;
         }
 
@@ -1610,7 +1727,7 @@ public partial class MainWindow : Window, INotifyPropertyChanged
             {
                 _current.Images.Add(SaveBitmap(bitmap!));
                 Persist();
-                if (notify) ShowToast("已从剪贴板粘贴 1 张图片");
+                if (notify) ShowToast(T("PastedOneImageToast"));
                 return true;
             }
 
@@ -1620,18 +1737,18 @@ public partial class MainWindow : Window, INotifyPropertyChanged
                 if (added > 0)
                 {
                     Persist();
-                    if (notify) ShowToast(added == 1 ? "已从剪贴板添加 1 张图片" : $"已从剪贴板添加 {added} 张图片");
+                    if (notify) ShowToast(added == 1 ? T("PasteAddedOneToast") : F("PasteAddedImagesToast", added));
                     return true;
                 }
             }
         }
         catch
         {
-            if (notify) ShowToast("读取剪贴板失败，请重试", false);
+            if (notify) ShowToast(T("ClipboardFailedToast"), false);
             return false;
         }
 
-        if (notify) ShowToast("剪贴板里没有图片", false);
+        if (notify) ShowToast(T("NoClipboardImageToast"), false);
         return false;
     }
 
@@ -1807,7 +1924,7 @@ public partial class MainWindow : Window, INotifyPropertyChanged
         if (added > 0)
         {
             Persist();
-            ShowToast(added == 1 ? "已添加 1 张图片" : $"已添加 {added} 张图片");
+            ShowToast(added == 1 ? T("AddedOneImageToast") : F("AddedImagesToast", added));
         }
     }
 
@@ -1828,13 +1945,13 @@ public partial class MainWindow : Window, INotifyPropertyChanged
         if (_previewImages.Count == 0) return;
 
         var converter = (ImageThumbConverter)Application.Current.Resources["ImgThumb"];
-        PreviewImage.Source = converter.Convert(_previewImages[_previewIndex], typeof(ImageSource), 1800, Zh) as ImageSource;
+        PreviewImage.Source = converter.Convert(_previewImages[_previewIndex], typeof(ImageSource), 1800, Culture) as ImageSource;
 
         var multiple = _previewImages.Count > 1;
         PreviewCounter.Text = multiple ? $"{_previewIndex + 1} / {_previewImages.Count}" : string.Empty;
         PreviewCounter.Visibility = multiple ? Visibility.Visible : Visibility.Collapsed;
         PreviewHint.Margin = multiple ? new Thickness(10, 0, 0, 0) : new Thickness(0);
-        PreviewHint.Text = multiple ? "← → 切换 · 点击空白处或按 Esc 关闭" : "点击空白处或按 Esc 关闭";
+        PreviewHint.Text = multiple ? T("PreviewHintMulti") : T("PreviewHintSingle");
         PrevButton.Visibility = multiple ? Visibility.Visible : Visibility.Collapsed;
         NextButton.Visibility = multiple ? Visibility.Visible : Visibility.Collapsed;
     }
@@ -1871,7 +1988,7 @@ public partial class MainWindow : Window, INotifyPropertyChanged
         ToastIcon.Data = Geometry.Parse(success
             ? "M2,7 L5.5,10.5 L12,3.5"
             : "M8,2.2 A5.8,5.8 0 1 1 7.99,2.2 Z M8,7 V11.5 M8,4.8 V4.9");
-        ToastIcon.Stroke = BrushOf(success ? "#6EE7B7" : "#9DB4FF");
+        ToastIcon.Stroke = ThemeManager.BrushFor(success ? "#6EE7B7" : "#9DB4FF", "Stroke");
         ToastText.Text = message;
         ToastHost.Visibility = Visibility.Visible;
         ToastHost.BeginAnimation(OpacityProperty, new DoubleAnimation(0, 1, TimeSpan.FromMilliseconds(140)));
@@ -1897,7 +2014,7 @@ public partial class MainWindow : Window, INotifyPropertyChanged
 
     private void UpdateSaveHint()
     {
-        SaveHint.Text = "已保存 " + DateTime.Now.ToString("HH:mm", Zh);
+        SaveHint.Text = F("SavedAt", DateTime.Now.ToString("HH:mm", Culture));
     }
 
     private void TitleBar_MouseDown(object sender, MouseButtonEventArgs e)

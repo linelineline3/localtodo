@@ -1,0 +1,25 @@
+<Application x:Class="TodoApp.App"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:conv="clr-namespace:TodoApp.Converters"
+             ShutdownMode="OnMainWindowClose">
+    <Application.Resources>
+        <ResourceDictionary>
+            <ResourceDictionary.MergedDictionaries>
+                <ResourceDictionary Source="Themes/Theme.xaml"/>
+            </ResourceDictionary.MergedDictionaries>
+
+            <conv:BoolToVisibilityConverter x:Key="BoolToVis"/>
+            <conv:NullToVisibilityConverter x:Key="NullToVis"/>
+            <conv:IntToVisibilityConverter x:Key="IntToVis"/>
+            <conv:DueTextConverter x:Key="DueText"/>
+            <conv:DueFullTextConverter x:Key="DueFullText"/>
+            <conv:DueBrushConverter x:Key="DueBrush"/>
+            <conv:PriorityTextConverter x:Key="PriorityText"/>
+            <conv:PriorityBackgroundConverter x:Key="PriorityBg"/>
+            <conv:PriorityForegroundConverter x:Key="PriorityFg"/>
+            <conv:ImageThumbConverter x:Key="ImgThumb"/>
+            <conv:CreatedTextConverter x:Key="CreatedText"/>
+        </ResourceDictionary>
+    </Application.Resources>
+</Application>
